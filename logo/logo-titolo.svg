@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 220" width="880" height="220">
+  <title>Monitor Stampanti, di Francesco Bondi · Ricordi Appesi</title>
+  <g transform="translate(10 10) scale(0.195)">
+    <rect x="100" y="100" width="824" height="824" rx="186" fill="#1E1B17"/>
+    <rect x="322" y="214" width="380" height="330" rx="18" fill="#F3EEE4"/>
+    <rect x="382" y="292" width="60" height="174" rx="10" fill="#C8964F"/>
+    <rect x="482" y="354" width="60" height="112" rx="10" fill="#8C6239"/>
+    <rect x="582" y="418" width="60" height="48" rx="10" fill="#C8553D"/>
+    <rect x="232" y="494" width="560" height="262" rx="58" fill="#C8964F"/>
+    <rect x="302" y="530" width="420" height="18" rx="9" fill="#7A5631"/>
+    <circle cx="702" cy="676" r="30" fill="#3FA36B"/>
+    <rect x="302" y="664" width="220" height="24" rx="12" fill="#7A5631" opacity=".55"/>
+  </g>
+  <text x="232" y="112" font-family="Figtree, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="64" font-weight="600" fill="#7A5631">Monitor Stampanti</text>
+  <text x="234" y="160" font-family="Figtree, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="28" fill="#8A847A">di Francesco Bondi · Ricordi Appesi</text>
+</svg>

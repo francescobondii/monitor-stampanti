@@ -1,0 +1,1725 @@
+<!DOCTYPE html>
+<!-- Monitor Stampanti · Copyright (c) 2026 Francesco Bondi - Ricordi Appesi, Faenza (RA) · https://ricordiappesi.com - https://francescobondi.net - Instagram @ricordiappesi_ · Software libero con licenza MIT (vedi LICENSE): chi lo riusa deve citare l'autore. -->
+<html lang="it">
+<head>
+<meta name="author" content="Francesco Bondi · Ricordi Appesi">
+<meta name="copyright" content="© 2026 Francesco Bondi · Ricordi Appesi · Licenza MIT">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monitor Stampanti</title>
+<style>
+/* Monitor Stampanti 4.0
+   Stile di ricordiappesi.com: carta panna, inchiostro nero, legno; nella colonna In stampa i lavori sono appesi a un filo con le mollette.
+   Compatibile con il WebKit di macOS 10.13 (Safari 13): niente light-dark, inset o gap nei flex, solo margini e grid-gap.
+   Font inclusi nel programma (cartella font), mai caricati da internet. */
+@font-face{font-family:"Figtree";font-weight:400;src:url(/font/figtree-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Figtree";font-weight:500;src:url(/font/figtree-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Figtree";font-weight:600;src:url(/font/figtree-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Fira Code";font-weight:400;src:url(/font/fira-code-latin-400-normal.woff2) format("woff2")}
+:root{
+  --bg:#F3EEE4;--card:#ffffff;--raised:#F8F4ED;--tubo:#ECE5D8;--legno:#C8964F;--nero:#141414;
+  --ink:#141414;--ink2:#4A443D;--ink3:#7A7166;--line:rgba(20,20,20,.1);
+  --acc:#7A5631;--accf:#C8964F;--accbg:rgba(200,150,79,.14);--err:#B83227;--warn:#9A5B00;--ok:#2F7D4A;
+  --testo:"Figtree",-apple-system,"Helvetica Neue",Arial,sans-serif;--mono:"Fira Code",Menlo,monospace;--display:var(--testo);--mano:var(--testo);
+  --ease:cubic-bezier(.22,1,.36,1)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 var(--testo);
+  display:grid;grid-template-rows:64px minmax(0,1fr) 44px;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+button,select{font:inherit;font-size:15px;color:var(--ink);background:var(--card);border:1px solid var(--line);
+  border-radius:8px;height:32px;padding:0 12px;cursor:pointer;transition:background-color .15s var(--ease),border-color .15s var(--ease)}
+button:hover{background:var(--raised)}button:focus,select:focus{outline:2px solid var(--acc);outline-offset:2px}
+button:disabled{opacity:.6;cursor:default}
+.mono{font-family:var(--mono);font-size:14px}
+a{color:var(--acc);text-decoration:none;cursor:pointer}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* testata: barra di stato del sistema */
+header{display:flex;align-items:center;padding:0 20px;border-bottom:1px solid var(--line);background:var(--card)}
+header>*{margin-right:16px}header>*:last-child{margin-right:0}
+header h1{font-size:18.5px;font-weight:600;margin:0;white-space:nowrap}
+.sistema{display:flex;align-items:stretch;margin-right:auto;height:36px}
+.kpi{display:flex;flex-direction:column;justify-content:center;padding:0 14px;border-left:1px solid var(--line)}
+.kpi:first-child{border-left:0;padding-left:8px}
+.kpi small{font-size:12px;color:var(--ink3);line-height:1.2;white-space:nowrap}
+.kpi b{font-family:var(--mono);font-weight:500;font-size:15px;line-height:1.3;display:flex;align-items:center;white-space:nowrap}
+.kpi b svg{margin-right:6px}
+.kpi.err b{color:var(--err)}.kpi.ok b{color:var(--ok)}.kpi.vecchio b{color:var(--warn)}
+.punto{width:8px;height:8px;border-radius:50%;background:var(--ok);flex:none;display:inline-block}
+.punto.uso{background:var(--acc);animation:resp 1.6s ease-in-out infinite}
+@keyframes resp{50%{opacity:.35}}
+
+/* area principale */
+#area{display:grid;grid-template-columns:minmax(0,1fr) 300px;grid-gap:16px;padding:16px;overflow:hidden}
+#griglia{display:grid;grid-gap:16px;min-height:0}
+.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;display:grid;cursor:pointer;
+  grid-template-rows:max-content max-content minmax(min-content,1fr) max-content max-content;grid-row-gap:calc(12px*var(--s,1));
+  overflow:hidden;font-size:calc(16px*var(--s,1));transition:border-color .3s var(--ease),box-shadow .3s var(--ease)}
+.box:hover{border-color:rgba(23,23,23,.22)}
+.box.uso{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.box.errore{border-color:rgba(200,50,43,.45)}
+.box.nuova{box-shadow:inset 0 0 0 1px var(--acc),0 0 0 4px var(--accbg)}
+.tt{display:flex;align-items:flex-start}
+.tt>div:first-of-type{flex:1;min-width:0}
+.tt h2{font-size:1.07em;font-weight:600;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tt .mod{color:var(--ink3);font-size:.86em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.allarme{flex:none;color:var(--err);display:flex;margin:1px 10px 0 0;animation:lampeggia 1.1s steps(1,end) infinite}
+.allarme svg{width:calc(22px*var(--s,1));height:calc(22px*var(--s,1))}
+.allarme.mini{display:inline-flex;vertical-align:-2px;margin:0 4px 0 0}.allarme.mini svg{width:13px;height:13px}
+@keyframes lampeggia{50%{opacity:.15}}
+.chip{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:6px;font-size:13px;font-weight:500;border:1px solid;white-space:nowrap;margin-left:10px;flex:none}
+.chip svg{margin-right:5px}
+.chip.ok{color:var(--ok);border-color:rgba(22,163,74,.3);background:rgba(22,163,74,.06)}
+.chip.uso{color:var(--acc);border-color:rgba(36,89,196,.3);background:var(--accbg)}
+.chip.uso svg{animation:resp 1.6s ease-in-out infinite}
+.chip.err{color:var(--err);border-color:rgba(200,50,43,.35);background:rgba(200,50,43,.06)}
+.chip.spenta{color:var(--ink3);border-color:var(--line);background:var(--raised)}
+.ora{background:var(--raised);border-radius:10px;padding:10px 12px;min-height:3.9em}
+.ora .doc{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ora .chi{color:var(--ink2);font-size:.86em;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tag{font-size:12.5px;color:var(--ink3);border:1px solid var(--line);border-radius:4px;padding:0 5px;margin-left:6px}
+.av{display:flex;align-items:center;margin-top:8px;font-size:.86em;color:var(--ink2)}
+.av>*{margin-right:10px}.av>*:last-child{margin-right:0}
+.av .b{flex:1;height:4px;border-radius:2px;background:var(--line);overflow:hidden}
+.av .b i{display:block;height:100%;background:var(--acc);border-radius:2px;transition:width .6s var(--ease)}
+.indet{width:100%!important;background:var(--accbg)!important;position:relative;overflow:hidden}
+.indet::after{content:"";position:absolute;top:0;bottom:0;left:0;width:40%;background:var(--accf);border-radius:2px;
+  -webkit-animation:scorriIndet 1.4s ease-in-out infinite;animation:scorriIndet 1.4s ease-in-out infinite}
+@-webkit-keyframes scorriIndet{from{-webkit-transform:translateX(-100%)}to{-webkit-transform:translateX(250%)}}
+@keyframes scorriIndet{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
+@keyframes scorri{from{background-position:200% 0}to{background-position:0 0}}
+.ora.libera{color:var(--ink3);display:flex;align-items:center}
+.fase{font-size:.8em;color:var(--ink3);margin-top:4px;font-family:var(--mono)}
+.forn{display:flex;flex-direction:column;min-height:0}.forn .cart{flex:1}
+.cart{display:flex;align-items:stretch;min-height:84px}
+.cc{flex:1;display:flex;flex-direction:column;align-items:center;max-width:56px;margin-right:min(10px,1.2vw)}
+.cc:last-child{margin-right:0}
+.cc>*{margin-top:4px}.cc>*:first-child{margin-top:0}
+.tubo{flex:1;width:100%;min-height:30px;border-radius:6px;background:var(--tubo);position:relative;overflow:hidden;box-shadow:inset 0 0 0 1px var(--line)}
+.tubo i{position:absolute;left:0;right:0;bottom:0;border-radius:0 0 6px 6px;transition:height .6s var(--ease)}
+.tubo i::after{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:rgba(255,255,255,.35)}
+.tubo::before{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px solid rgba(0,0,0,.06);z-index:1}
+.soglia{position:absolute;left:0;right:0;border-top:1px dashed rgba(200,50,43,.5);z-index:1}
+.cc b{font-weight:500;font-size:.86em;font-family:var(--mono)}.cc span{font-size:12.5px;color:var(--ink3);font-family:var(--mono);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cc.basso b{color:var(--err)}.cc.basso b::after{content:" \25BC";font-size:.7em;vertical-align:1px}
+.cc.ignoto b{color:var(--ink3)}
+.cartRighe{display:none;grid-row-gap:5px}.cartRighe.due{grid-column-gap:20px}
+.cpt{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px}
+.box.orizz .cart{display:none}.box.orizz .cartRighe{display:grid}.box.orizz .forn{justify-content:center}
+.altre{display:grid;grid-row-gap:6px}
+.r{display:grid;grid-template-columns:minmax(6em,13em) minmax(0,1fr) 3.4em;grid-column-gap:10px;align-items:center;font-size:.86em;color:var(--ink2)}
+.cartRighe.due .r{grid-template-columns:minmax(2.2em,max-content) minmax(2em,1fr) 2.8em}
+.r>span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.r .b{height:6px;border-radius:3px;background:var(--line);overflow:hidden}.r .b i{display:block;height:100%;background:var(--ink3)}
+.r em{font-style:normal;text-align:right;font-family:var(--mono);font-size:12.5px}
+.r.err{color:var(--err)}
+.avv{display:flex;align-items:center;font-size:.86em;color:var(--err)}.avv svg{flex:none;margin-right:8px}
+.avv.giallo{color:var(--warn)}
+.meta{display:flex;flex-wrap:wrap;color:var(--ink3);font-size:12.5px;font-family:var(--mono);border-top:1px solid var(--line);padding-top:10px}
+.meta>span{margin-right:14px}.meta .agg{margin-left:auto;margin-right:0}.meta .agg.vecchio{color:var(--warn)}
+.box.compatto .meta{display:none}.box.compatto .ora .chi,.box.compatto .fase{display:none}
+.box.compatto .ora{padding:6px 10px;min-height:auto}
+
+.box.minimo .cartRighe{grid-column-gap:16px}
+.box.minimo .cartRighe .r{grid-template-columns:minmax(2.2em,max-content) minmax(2em,1fr) 2.8em}
+.box.minimo .ora .av{margin-top:4px}
+.box,.box *{scrollbar-width:none}.box::-webkit-scrollbar{display:none}
+.ora.lavoro{cursor:pointer;transition:background-color .15s var(--ease)}.ora.lavoro:hover{background:#e6e6ea}
+.cj{cursor:pointer}.cj:hover{background:#e6e6ea}.cj.fatta:hover{background:#ecf7ef}
+.vuoto{color:var(--ink3);font-size:14.5px;font-style:italic}
+
+/* colonna In stampa */
+#col{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;overflow:auto;display:flex;flex-direction:column}
+#col h3{font-size:15px;font-weight:600;margin:0 0 12px;display:flex;align-items:center}
+#col h3 .punto{margin-right:8px}#col h3 .mono{margin-left:auto;color:var(--ink3);font-weight:400}
+.cj{background:var(--raised);border-radius:10px;padding:10px 12px;font-size:15px;margin-bottom:8px;
+  transition:opacity .4s var(--ease),transform .4s var(--ease),background-color .4s var(--ease)}
+.cj.entra{-webkit-animation:entra .45s var(--ease) both;animation:entra .45s var(--ease) both}
+@keyframes entra{from{opacity:0;transform:translateY(10px)}}
+.cj.esce{opacity:0;transform:translateX(16px)}
+.cj .pn{font-size:13px;color:var(--ink3);display:flex;align-items:center}
+.cj .pn>*{margin-right:6px}.cj .jid{margin-left:auto;margin-right:0!important;font-size:12px}
+.cj .doc{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.cj .chi{color:var(--ink2);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cj .av{margin-top:8px;flex-wrap:wrap}
+.cj .av .b{flex:1 1 100%;height:6px;border-radius:3px;margin:0 0 4px 0}
+.cj.stampa .av .b i{position:relative;overflow:hidden}
+.cj.stampa .av .b i::after{content:"";position:absolute;top:0;bottom:0;left:0;right:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);
+  transform:translateX(-100%);animation:luce 1.6s ease-in-out infinite}
+@keyframes luce{to{transform:translateX(100%)}}
+.cj .pg{font-family:var(--mono);font-size:13px;display:inline-block;white-space:nowrap}
+.cj .pg.salta{animation:salta .35s var(--ease)}
+@keyframes salta{from{transform:translateY(-6px);opacity:.2}}
+.cj.attesa .av{color:var(--warn)}.cj.attesa .av .b{display:none}
+.cj.fatta{background:#ecf7ef}.cj.fatta .av{color:var(--ok)}.cj.fatta .av .b i{background:var(--ok)}
+.foglio{width:9px;height:11px;border:1px solid currentColor;border-radius:1.5px;display:inline-block}
+.cj.stampa .foglio{animation:foglio 1.1s var(--ease) infinite;color:var(--acc)}
+@keyframes foglio{0%{transform:translateY(3px);opacity:0}30%{opacity:1}100%{transform:translateY(-3px);opacity:0}}
+#colVuoto{color:var(--ink3);font-size:15px;padding:8px 0}
+#col{scrollbar-width:none}#col::-webkit-scrollbar{display:none}
+.pann::-webkit-scrollbar,.lista::-webkit-scrollbar,#registro::-webkit-scrollbar{width:6px;height:6px}
+.pann::-webkit-scrollbar-thumb,.lista::-webkit-scrollbar-thumb,#registro::-webkit-scrollbar-thumb{background:rgba(0,0,0,.18);border-radius:3px}
+.pann::-webkit-scrollbar-track,.lista::-webkit-scrollbar-track,#registro::-webkit-scrollbar-track{background:transparent}
+
+/* barra eventi */
+footer{display:flex;align-items:center;padding:0 20px;border-top:1px solid var(--line);background:var(--card);
+  font-size:14.5px;color:var(--ink2);cursor:pointer;position:relative;overflow:hidden}
+footer>*{margin-right:12px}
+footer .ultimo{color:var(--ink);white-space:nowrap}
+footer .prec{display:flex;overflow:hidden;white-space:nowrap;color:var(--ink3);flex:1;
+  -webkit-mask-image:linear-gradient(90deg,#000 80%,transparent);mask-image:linear-gradient(90deg,#000 80%,transparent)}
+footer .prec>span{margin-right:20px}
+footer .prec>span,footer .ultimo{flex:none;display:inline-flex;align-items:center}
+.lv{display:inline-flex;color:var(--ink3);margin-right:6px}.lv.errore{color:var(--err)}.lv.stampa{color:var(--acc)}
+.lv.ok{color:var(--ok)}.lv.avviso{color:var(--warn)}
+.t-errore{color:var(--err)}.t-stampa{color:var(--acc)}
+.ora-ev{font-family:var(--mono);font-size:14px;color:var(--ink3);margin-right:6px}
+#log{position:fixed;left:16px;right:16px;bottom:48px;max-height:45vh;overflow:auto;background:var(--card);border:1px solid var(--line);
+  border-radius:14px;padding:8px 16px;box-shadow:0 8px 24px rgba(0,0,0,.12);display:none;z-index:5}
+#log.aperto{display:block}
+#logLista div{padding:7px 0;border-top:1px solid var(--line);font-size:15px;display:flex;align-items:center}
+#logLista div:first-child{border-top:0}
+.logTesta{display:flex;align-items:center;position:-webkit-sticky;position:sticky;top:-8px;background:var(--card);padding:8px 0;font-size:15px}
+.logTesta b{font-weight:600;margin-right:auto}
+.chiudi{width:32px;padding:0;display:inline-flex;align-items:center;justify-content:center;color:var(--ink2);flex:none}
+.chiudi.piccolo{width:28px;height:28px}.chiudi:hover{color:var(--ink)}
+
+/* pannelli a tutta area: scheda stampante e registro */
+.foglio-pieno{position:fixed;top:64px;right:0;bottom:44px;left:0;background:var(--bg);z-index:4;padding:16px;display:none}
+#det.aperto{display:grid}
+#det{grid-template-columns:minmax(300px,380px) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-gap:16px}
+#det .barraDet{grid-column:1/-1;display:flex;align-items:center}
+#det .barraDet>*{margin-right:12px}#det .barraDet>*:last-child{margin-right:0}
+#det .barraDet h2{margin:0 12px 0 0;font-size:20.5px;font-weight:600;display:flex;align-items:center}
+#det .barraDet .mod{color:var(--ink3);font-size:15px;margin-right:auto}
+.pann{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;overflow:auto;min-height:0}
+.sx{display:grid;grid-row-gap:16px;grid-template-rows:auto minmax(0,1fr) minmax(0,1.3fr);min-height:0}
+.pann h3{font-size:15px;font-weight:600;margin:0 0 10px}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);grid-gap:6px 14px;font-size:15px;margin:0}
+.kv dt{color:var(--ink3)}.kv dd{margin:0;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:var(--mono);font-size:14.5px}
+.cart.grande{min-height:110px;height:16vh;max-height:170px}
+.fd{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-gap:2px 12px;padding:8px 0;border-top:1px solid var(--line);font-size:15px}
+.fd:first-child{border-top:0}.fd small{color:var(--ink3);font-size:14px;grid-column:1/-1}
+.fd .b{grid-column:1/-1;height:5px;border-radius:3px;background:var(--line);overflow:hidden}.fd .b i{display:block;height:100%}
+.dx{display:grid;grid-template-rows:auto auto minmax(0,1fr);grid-row-gap:16px;min-height:0}
+.cifre{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-gap:16px}
+.cifre div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.cifre b{display:block;font-size:27px;font-weight:500;margin-top:2px;font-family:var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cifre span{font-size:14px;color:var(--ink3)}.cifre em{display:block;font-style:normal;font-size:13px;color:var(--ink3);margin-top:2px}
+.grafWrap{display:grid;grid-template-columns:auto minmax(0,1fr);grid-column-gap:8px;margin-top:6px}
+.asse{display:flex;flex-direction:column;justify-content:space-between;font-family:var(--mono);font-size:12px;color:var(--ink3);text-align:right;height:88px}
+.grafico{display:flex;align-items:flex-end;height:106px;
+  background:linear-gradient(var(--line),var(--line)) 0 0/100% 1px no-repeat,linear-gradient(var(--line),var(--line)) 0 44px/100% 1px no-repeat,linear-gradient(var(--line),var(--line)) 0 88px/100% 1px no-repeat}
+.grafico div{flex:1;display:flex;flex-direction:column;align-items:center;height:100%;justify-content:flex-end;margin-right:6px}
+.grafico div:last-child{margin-right:0}
+.grafico i{display:block;width:100%;background:#d4d4d8;border-radius:3px 3px 0 0;min-height:2px;margin-bottom:4px}
+.grafico div.oggi i{background:var(--acc)}.grafico span{font-size:12px;color:var(--ink3);font-family:var(--mono)}
+.schede{display:flex;margin-bottom:10px}
+.schede button{height:30px;border-color:transparent;background:none;color:var(--ink2);margin-right:4px}
+.schede button.on{background:var(--raised);color:var(--ink);border-color:var(--line)}
+.lista{overflow:auto;min-height:0}
+table{width:100%;border-collapse:collapse;background:var(--card);font-size:15px}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--ink3);font-weight:500;font-size:14px;position:-webkit-sticky;position:sticky;top:0;background:var(--card)}
+td.n,th.n{text-align:right}
+.ev{display:flex;padding:8px 0;border-top:1px solid var(--line);font-size:15px;align-items:center}
+.ev .ora-ev{min-width:7.5em}
+.interni{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-gap:24px}
+.interni h4{font-size:14px;font-weight:600;color:var(--ink2);margin:0 0 8px}
+.interni .kv dd{white-space:normal}
+.schermo{font-family:var(--mono);font-size:14.5px;background:#1d2a22;color:#b8f0c8;border-radius:8px;padding:10px 12px;margin-bottom:12px;
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.3);min-height:2.6em}
+.nota-piccola{font-family:var(--mono);color:var(--ink3);font-size:13px;margin:12px 0 0}
+@media (max-width:1100px){.interni{grid-template-columns:minmax(0,1fr)}}
+
+#registro{overflow:auto}#registro.aperto{display:block}
+#registro .h{display:flex;align-items:center;margin-bottom:12px}
+#registro .h>*{margin-right:12px}#registro .h>*:last-child{margin-right:0}
+#registro h2{font-size:17px;margin:0;font-weight:600}
+#registro .spazio{margin-right:auto}
+.tabella{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.riepilogo{display:flex;flex-wrap:wrap;margin-bottom:10px}
+.riepilogo span{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 11px;font-size:14.5px;margin:0 8px 8px 0}
+.nota{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:15px;margin-bottom:12px;display:flex;align-items:center}
+.nota p{margin:0 14px 0 0;flex:1}
+.link{background:none;border:0;color:var(--acc);padding:0;font-size:14.5px;height:auto}
+.esito{font-size:14.5px;color:var(--err);margin:0 0 10px}
+.avvisi{background:rgba(194,122,0,.1);color:var(--warn);padding:10px 14px;border-radius:8px;font-size:15px;margin-bottom:10px}
+.st{font-size:14.5px;font-weight:500}.st5{color:var(--acc)}.st3,.st4{color:var(--warn)}.st6,.st8{color:var(--err)}.st7,.st9{color:var(--ink3)}
+
+/* impostazioni */
+#imp{position:fixed;top:52px;right:16px;width:340px;max-height:calc(100vh - 110px);overflow:auto;background:var(--card);border:1px solid var(--line);
+  border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.08);padding:16px;z-index:6;display:none;font-size:15px}
+#imp.aperto{display:block;animation:entra .2s var(--ease)}
+#imp h3{font-size:15px;margin:0 0 8px;font-weight:600;display:flex;align-items:center}
+#imp h3.sotto{margin-top:16px}
+.opz{display:flex;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.opz label{flex:1;margin-right:12px}.opz small{display:block;color:var(--ink3);font-size:14px;margin-top:2px}
+.int{-webkit-appearance:none;appearance:none;width:36px;height:22px;border-radius:11px;background:#d4d4d8;position:relative;cursor:pointer;margin:0;flex:none;
+  transition:background-color .15s var(--ease)}
+.int::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);
+  transition:transform .15s var(--ease)}
+.int:checked{background:var(--acc)}.int:checked::after{transform:translateX(14px)}
+
+/* salvaschermo nel browser (nella finestra del programma c'e' quello a tutto schermo) */
+#salva{position:fixed;top:0;right:0;bottom:0;left:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:rgba(12,12,13,.55);-webkit-backdrop-filter:blur(22px) saturate(.7);backdrop-filter:blur(22px) saturate(.7);
+  opacity:0;visibility:hidden;pointer-events:none;color:#ededed;
+  transition:opacity 1.1s cubic-bezier(.4,0,.2,1),visibility 0s linear 1.1s}
+#salva.on{opacity:1;visibility:visible;pointer-events:auto;cursor:none;transition:opacity 1.3s cubic-bezier(.4,0,.2,1),visibility 0s}
+
+/* schermi stretti: si scorre, niente viene tagliato */
+@media (max-width:899px){
+  html,body{overflow-y:auto;overflow-x:hidden;height:auto}
+  body{display:block;padding-bottom:40px}
+  header{position:-webkit-sticky;position:sticky;top:0;z-index:3;flex-wrap:wrap;height:auto;padding:10px 16px}
+  .sistema{flex-wrap:wrap;height:auto}
+  #area{display:flex;flex-direction:column-reverse;overflow:visible}
+  #col{margin-top:16px}
+  .box{grid-template-rows:none;margin-bottom:16px}.cart{min-height:110px}
+  footer{position:fixed;left:0;right:0;bottom:0;height:40px}
+  #det{grid-template-columns:minmax(0,1fr);overflow:auto;grid-template-rows:none}
+  .cifre{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+/* ================= 4.0: Ricordi Appesi ================= */
+header{background:var(--bg)}
+.marchio{display:flex;flex-direction:column;line-height:1;white-space:nowrap}
+.marchio small{font-family:var(--mano);font-size:19.5px;color:var(--acc);line-height:.9}
+header h1{font-family:var(--display);font-weight:700;font-size:17px;text-transform:uppercase;letter-spacing:.02em}
+.kpi b{font-family:var(--display);font-weight:700;font-size:16px}
+.kpi.clic{cursor:pointer;border-radius:8px}.kpi.clic:hover{background:rgba(20,20,20,.04)}
+.kpi.lento b{color:var(--warn)}
+button.ic{display:inline-flex;align-items:center}button.ic svg{margin-right:6px;flex:none}
+.punto.uso{background:var(--accf)}
+.box{border-radius:18px;box-shadow:0 1px 2px rgba(20,20,20,.04)}
+/* bordo verde che lampeggia: e' uno strato sopra il bordo che cambia solo trasparenza (leggero) */
+.box.uso{border-color:rgba(47,158,87,.35)}
+.box.uso::after{content:"";position:absolute;top:-1px;left:-1px;right:-1px;bottom:-1px;border-radius:inherit;pointer-events:none;
+  border:3px solid #2F9E57;-webkit-animation:bordoVerde 1.4s ease-in-out infinite;animation:bordoVerde 1.4s ease-in-out infinite}
+@-webkit-keyframes bordoVerde{0%,100%{opacity:1}50%{opacity:.12}}
+@keyframes bordoVerde{0%,100%{opacity:1}50%{opacity:.12}}
+
+.box.nuova{box-shadow:inset 0 0 0 1px var(--accf),0 0 0 4px var(--accbg)}
+.chip.uso{color:var(--acc);border-color:rgba(200,150,79,.5);background:var(--accbg)}
+.av .b i{background:var(--accf);transition:width .9s cubic-bezier(.4,0,.2,1)}
+.tubo i{transition:height .9s cubic-bezier(.4,0,.2,1)}
+.indet{background:linear-gradient(90deg,var(--line) 0%,var(--accf) 50%,var(--line) 100%)!important;background-size:200% 100%!important}
+.ora.lavoro:hover{background:#EFE7DA}
+.latm{display:inline-flex;align-items:center}
+.ministr{display:inline-flex;height:9px;align-items:stretch;margin-right:6px}
+.ministr i{width:2px;border-radius:1px;background:var(--ok);opacity:.7;margin-right:1px}
+.ministr i.no{background:var(--err);opacity:1}.ministr i.lento{background:var(--legno);opacity:1}.ministr i.vuoto{background:var(--line);opacity:1}
+.cifre b{font-family:var(--display);font-weight:700;font-size:30px;letter-spacing:-.01em}
+.grafico div.oggi i{background:var(--accf)}
+.st5{color:var(--acc)}
+.int:checked{background:var(--nero)}
+
+/* colonna In stampa: il filo da bucato con le mollette */
+#col h3{font-family:var(--mano);font-size:27px;font-weight:500;line-height:1;margin-bottom:6px}
+#colLista{padding-top:10px}
+.cj{background:#fff;border:1px solid var(--line);border-radius:4px;padding:14px 12px 10px;margin:14px 0 8px;position:relative;
+  box-shadow:0 2px 6px rgba(20,20,20,.06);-webkit-transform-origin:50% -10px;transform-origin:50% -10px;
+  -webkit-transform:rotate(var(--rot,0deg));transform:rotate(var(--rot,0deg));
+  transition:opacity .4s var(--ease),transform .4s var(--ease),background-color .4s var(--ease)}
+.cj::before{content:"";position:absolute;left:-16px;right:-16px;top:-7px;border-top:1.5px solid var(--legno);opacity:.8}
+.cj::after{content:"";position:absolute;left:50%;top:-14px;width:7px;height:20px;margin-left:-3.5px;border-radius:2px;
+  background:linear-gradient(90deg,#b07d3a,#d9aa62 50%,#b07d3a);box-shadow:0 1px 1px rgba(0,0,0,.2)}
+.cj:hover{background:#FBF8F2}
+.cj.entra{-webkit-animation:appendi .8s linear both;animation:appendi .8s linear both}
+/* scende in 0,25 s, poi oscilla smorzandosi per mezzo secondo e si ferma */
+@-webkit-keyframes appendi{
+  0%{opacity:0;-webkit-transform:translateY(-24px) rotate(-2deg);-webkit-animation-timing-function:cubic-bezier(.3,0,.4,1)}
+  31%{opacity:1;-webkit-transform:translateY(0) rotate(2.6deg);-webkit-animation-timing-function:cubic-bezier(.45,0,.55,1)}
+  52%{-webkit-transform:rotate(-1.5deg);-webkit-animation-timing-function:cubic-bezier(.45,0,.55,1)}
+  70%{-webkit-transform:rotate(.8deg);-webkit-animation-timing-function:cubic-bezier(.45,0,.55,1)}
+  86%{-webkit-transform:rotate(-.25deg);-webkit-animation-timing-function:cubic-bezier(.45,0,.55,1)}
+  100%{opacity:1;-webkit-transform:rotate(var(--rot,0deg))}}
+@keyframes appendi{
+  0%{opacity:0;transform:translateY(-24px) rotate(-2deg);animation-timing-function:cubic-bezier(.3,0,.4,1)}
+  31%{opacity:1;transform:translateY(0) rotate(2.6deg);animation-timing-function:cubic-bezier(.45,0,.55,1)}
+  52%{transform:rotate(-1.5deg);animation-timing-function:cubic-bezier(.45,0,.55,1)}
+  70%{transform:rotate(.8deg);animation-timing-function:cubic-bezier(.45,0,.55,1)}
+  86%{transform:rotate(-.25deg);animation-timing-function:cubic-bezier(.45,0,.55,1)}
+  100%{opacity:1;transform:rotate(var(--rot,0deg))}}
+.cj.esce{opacity:0;-webkit-transform:translate(26px,-6px) rotate(5deg);transform:translate(26px,-6px) rotate(5deg);
+  transition:opacity .55s cubic-bezier(.4,0,1,1),transform .6s cubic-bezier(.4,0,1,1)}
+.cj.fatta{background:#EEF5EC}.cj.fatta:hover{background:#E6F0E3}
+.cj.stampa .foglio{color:var(--acc)}
+
+/* barra eventi nera, come il piede del sito */
+footer{background:var(--nero);color:#9c9387;border-top:0}
+footer .ultimo{color:#F3EEE4}footer .prec{color:#9c9387}
+footer .ora-ev{color:#8a8175}
+footer .lv{color:#9c9387}footer .lv.errore{color:#ff8d82}footer .lv.stampa{color:#e2b878}footer .lv.ok{color:#8fd19e}footer .lv.avviso{color:#f0c27a}
+footer .t-errore{color:#ff8d82}footer .t-stampa{color:#e2b878}
+.t-stampa{color:var(--acc)}.lv.stampa{color:var(--acc)}
+
+/* pannello Rete */
+#rete{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0}
+#rete.aperto{display:block}
+#rete .testa{display:flex;align-items:center;position:-webkit-sticky;position:sticky;top:0;z-index:2;background:var(--bg);padding:16px 24px 12px;border-bottom:1px solid var(--line)}
+#rete .corpo{padding:16px 24px 32px;max-width:1700px;margin:0 auto}
+#rete .sezione{margin-top:28px}#rete .sezione:first-child{margin-top:0}
+#rete .sezione>h3{font-family:var(--display);font-weight:700;font-size:15px;text-transform:uppercase;letter-spacing:.03em;margin:0 0 12px;display:flex;align-items:baseline}
+#rete .sezione>h3 small{font-family:var(--fam,inherit);text-transform:none;letter-spacing:0;font-weight:400;color:var(--ink3);font-size:15px;margin-left:12px}
+.riassunto{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));grid-gap:12px}
+.riassunto>div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+.riassunto span{display:block;color:var(--ink3);font-size:14px}
+.riassunto b{display:flex;align-items:center;font-family:var(--display);font-size:24px;margin-top:2px}
+.riassunto b .punto{margin-right:10px}
+.riassunto em{display:block;font-style:normal;color:var(--ink3);font-size:13px;font-family:var(--mono)}
+.duecol{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-gap:16px}
+.schede-pc{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));grid-gap:16px}
+.pc{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px}
+.pc.fuori{background:#FAF7F2}
+.pc .capo{display:flex;align-items:center}
+.pc .capo .icpc{width:40px;height:40px;border-radius:10px;background:var(--raised);display:flex;align-items:center;justify-content:center;margin-right:12px;flex:none;color:var(--ink2)}
+.pc .capo b{font-size:18px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc .capo small{display:block;color:var(--ink3);font-size:13.5px;font-family:var(--mono)}
+.pc .capo em{margin-left:auto;font-style:normal;font-family:var(--mono);font-size:14px;white-space:nowrap;padding-left:12px}
+.pc .capo em.no{color:var(--err)}.pc .capo em.ok{color:var(--ok)}
+.pc .usa{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.pc .usa h4{margin:0 0 6px;font-size:14px;font-weight:600;color:var(--ink2);display:flex}
+.pc .usa h4 span{margin-left:auto;color:var(--acc);font-family:var(--display);font-size:15px}
+.pc .st{display:flex;align-items:center;padding:4px 0;font-size:15px}
+.pc .st img,.pc .st .gen{width:22px;height:22px;object-fit:contain;margin-right:8px;flex:none}
+.pc .st span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc .st em{font-style:normal;font-family:var(--mono);font-size:13px;color:var(--ink3);margin-left:8px}
+.pc .striscia{margin-top:10px}
+.pc .piede{color:var(--ink3);font-size:13.5px;margin-top:8px}
+.tabrete{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:4px 18px}
+.tabrete .voce{grid-template-columns:auto minmax(200px,280px) minmax(0,1fr) 120px}
+.tabrete .voce em{text-align:right}
+.tabrete .voce .striscia{grid-column:auto;margin:0}
+.tabrete .voce .dett{grid-column:2/-1}
+#rete .testa h2{margin:0 12px 0 0;font-family:var(--display);font-weight:700;font-size:19.5px;text-transform:uppercase;letter-spacing:.02em}
+#rete .testa .sotto{color:var(--ink3);font-size:15px;margin-right:auto}
+.pr{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px;overflow:auto;min-height:0}
+.pr h3{font-size:15px;font-weight:600;margin:0 0 12px;display:flex;align-items:center}
+.pr h3 .mano{font-family:var(--mano);font-size:23px;font-weight:500;color:var(--acc);margin-left:auto}
+.salute{display:flex;align-items:center;padding:12px;border-radius:12px;background:var(--raised);margin-bottom:14px}
+.salute svg{margin-right:12px;flex:none}
+.salute b{font-family:var(--display);font-size:20.5px}.salute small{display:block;color:var(--ink3);font-size:14px}
+.segnale{display:inline-flex;align-items:flex-end;height:16px;margin-right:8px}.segnale i{width:4px;background:var(--line);border-radius:1px;margin-right:2px}
+.segnale i.on{background:var(--ok)}
+.rr{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-gap:2px 12px;padding:9px 0;border-top:1px solid var(--line);font-size:15px;align-items:center}
+.rr:first-of-type{border-top:0}.rr em{font-style:normal;font-family:var(--mono);font-size:14px;color:var(--ink2);text-align:right;display:flex;align-items:center;justify-content:flex-end}
+.rr small{grid-column:1/-1;color:var(--ink3);font-size:14px}
+.rr .punto{margin-right:8px}
+.spark{grid-column:1/-1;width:100%;height:28px;margin-top:4px;display:block}
+.voce{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-gap:2px 10px;padding:10px 0;border-top:1px solid var(--line);align-items:center;font-size:15px}
+.voce:first-of-type{border-top:0}
+.voce .nm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.voce .dett{grid-column:2/-1;color:var(--ink3);font-size:14px;font-family:var(--mono)}
+.voce em{font-style:normal;font-family:var(--mono);font-size:14px;text-align:right}
+.voce em.no{color:var(--err)}.voce em.lento{color:var(--warn)}
+.striscia{grid-column:2/-1;display:flex;height:8px;margin-top:4px}
+.striscia i{flex:1;border-radius:1px;background:var(--ok);opacity:.75;margin-right:1px}.striscia i:last-child{margin-right:0}
+.striscia i.no{background:var(--err);opacity:1}.striscia i.lento{background:var(--legno);opacity:1}.striscia i.vuoto{background:var(--line);opacity:1}
+.legenda{color:var(--ink3);font-size:13px;margin-top:10px}
+.prova-esito{font-size:14px;color:var(--ink3);margin-top:4px}
+
+
+header button{white-space:nowrap;flex:none}
+/* l'anello del fuoco resta per la tastiera; col mouse no (dove il browser lo sa distinguere) */
+button:focus:not(:focus-visible),select:focus:not(:focus-visible){outline:none}
+.sistema{overflow:hidden;flex:1 1 auto}
+.kpi{flex:none}
+
+header>button{margin-right:10px}
+
+@media (max-width:2000px){ .kpi.poco{display:none} .kpi{padding:0 12px} }
+
+@media (max-width:1440px){ #bRegistro{font-size:15px} .kpi{padding:0 8px} }
+@media (max-width:1180px){ #bRete{display:none} }
+.box{position:relative}
+.marchio{margin-right:28px}
+/* icona della stampante, presa dalle preferenze di macOS */
+.icst{flex:none;width:calc(46px*var(--s,1));height:calc(46px*var(--s,1));margin-right:calc(12px*var(--s,1));position:relative;display:flex;align-items:center;justify-content:center}
+.icst img{width:100%;height:100%;object-fit:contain}
+.icst .gen{width:78%;height:78%;color:var(--ink3)}
+.icst .allarme{position:absolute;right:-6px;bottom:-4px;margin:0;background:var(--card);border-radius:50%;padding:1px}
+.icst .allarme svg{width:calc(20px*var(--s,1));height:calc(20px*var(--s,1))}
+.box.minimo .icst{width:calc(32px*var(--s,1));height:calc(32px*var(--s,1))}
+.tt>div.tit{flex:1;min-width:0}
+/* inattiva: grigia, ben visibile */
+.chip.inatt{color:#5c554c;border-color:rgba(20,20,20,.2);background:#ECE6DC}
+.box.inattiva .icst img{opacity:.75}
+.box.inattiva .ora.libera{color:var(--ink2);background:#F1ECE3}
+.ora.libera b{font-weight:600;color:var(--ink)}
+/* barra in fondo: sempre sopra a tutto, scorre di continuo */
+footer#barra{z-index:2000000;padding:0;position:relative}
+footer .nastro{flex:1;overflow:hidden;height:100%;display:flex;align-items:center;margin:0;
+}
+footer .scorre{display:flex;flex:none;white-space:nowrap;will-change:transform}
+/* un pallino pieno per stampante, colore secondo la fase */
+footer .pallini{flex:none;display:flex;align-items:center;height:100%;padding:0 18px 0 16px;margin:0;border-left:1px solid rgba(243,238,228,.12);background:var(--nero)}
+footer .pallini i{display:block;width:14px;height:14px;border-radius:50%;margin-left:8px;cursor:pointer;background:#7d766c;
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.25);transition:background-color .5s,transform .15s}
+footer .pallini i:hover{-webkit-transform:scale(1.25);transform:scale(1.25)}
+footer .pallini i.stampa{background:#3DBE6C;-webkit-animation:pallinoVivo 1.4s ease-in-out infinite;animation:pallinoVivo 1.4s ease-in-out infinite}
+footer .pallini i.prepara{background:#9be0ad}
+footer .pallini i.coda{background:#E2B04A}
+footer .pallini i.pronta{background:#2F9E57}
+footer .pallini i.inattiva{background:#A79F94}
+footer .pallini i.avviso{background:#F0C27A}
+footer .pallini i.errore{background:#E5484D}
+footer .pallini i.ferma{background:#B07D3A}
+footer .pallini i.spenta{background:#24211e;box-shadow:inset 0 0 0 2px #8a8175}
+@-webkit-keyframes pallinoVivo{0%,100%{opacity:1}50%{opacity:.35}}
+@keyframes pallinoVivo{0%,100%{opacity:1}50%{opacity:.35}}
+footer .scorre>span{display:inline-flex;align-items:center;margin-right:36px;color:#b5ab9e}
+footer .scorre>span.nuovo{color:#F3EEE4}
+footer .scorre>span.sep{color:#C8964F;margin-right:36px}
+@-webkit-keyframes nastro{from{-webkit-transform:translateX(0)}to{-webkit-transform:translateX(-50%)}}
+footer .nastro{position:relative}
+footer .nastro::after{content:"";position:absolute;top:0;bottom:0;right:0;width:60px;pointer-events:none;background:linear-gradient(270deg,var(--nero),rgba(20,20,20,0))}
+footer .scorre{padding-left:20px}
+/* finestra nascosta o coperta dall'orologio: tutto fermo */
+body.ferma *,body.ferma *::before,body.ferma *::after{-webkit-animation-play-state:paused!important;animation-play-state:paused!important}
+#log{z-index:1999999}
+.esitoPref{font-size:14px;color:var(--ink3);margin:0 12px;max-width:520px}
+.esitoPref a{color:var(--acc);cursor:pointer;text-decoration:underline}
+.tabcar td.k{color:var(--ink3);font-family:var(--mono);font-size:13px}
+.tabcar td.v{font-family:var(--mono);font-size:13.5px;word-break:break-word}
+.tabcar td.e{font-weight:500;white-space:nowrap}
+@media (max-width:1300px){ .duecol{grid-template-columns:minmax(0,1fr)} }
+@media (max-width:899px){
+  .sistema{overflow:visible}
+  .kpi.poco{display:flex}
+  #rete{grid-template-columns:minmax(0,1fr);grid-template-rows:none;overflow:auto}
+  .marchio small{font-size:17px}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ================= 4.5 piatto e leggero =================
+   Niente ombre, sfumature, sfocature e transizioni. Restano solo due animazioni volute:
+   il bordo verde di chi stampa e il triangolo rosso degli errori (cambiano solo trasparenza). */
+*,*::before,*::after{transition:none!important;box-shadow:none!important;text-shadow:none!important}
+.punto.uso,.chip.uso svg,.cj.stampa .foglio,.cj .pg.salta,.cj.entra,.cj.esce,#imp.aperto,footer .pallini i,.indet::after{-webkit-animation:none!important;animation:none!important}
+.cj.stampa .av .b i::after{display:none}
+.cj,.cj.entra,.cj.esce{-webkit-transform:none!important;transform:none!important;opacity:1}
+.cj::after{background:var(--legno)!important;width:6px;margin-left:-3px;border-radius:1px}
+.cj::before{opacity:.6}
+.indet{background:var(--accbg)!important}
+.indet::after{left:30%!important;-webkit-transform:none!important;transform:none!important}
+#salva{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(12,12,13,.96)!important}
+.box{box-shadow:none}
+.box.uso{border-color:rgba(47,158,87,.45)}
+.tubo{border:1px solid var(--line)}
+#imp,#log{border:1px solid var(--line)}
+.int::after{border:1px solid rgba(0,0,0,.12)}
+footer .pallini i{border:0}
+footer .pallini i.spenta{background:#24211e;outline:2px solid #8a8175;outline-offset:-2px}
+footer .pallini i.stampa{background:#3DBE6C}
+.marchio small{font-family:var(--testo);font-size:13px;font-weight:500;letter-spacing:.02em}
+header h1{font-weight:600}
+#col h3{font-family:var(--testo);font-size:20px;font-weight:600}
+#rete .sezione>h3,#rete .testa h2{font-weight:600}
+.pr h3 .mano{font-family:var(--testo);font-size:15px;font-weight:500}
+.kpi b,.cifre b,.riassunto b,.salute b{font-weight:600}
+
+/* orologio digitale nella testata */
+header .orologio{flex:none;display:flex;flex-direction:column;align-items:flex-end;line-height:1;margin:0 22px 0 12px;white-space:nowrap}
+header .orologio .ore{font-family:var(--mono);font-variant-numeric:tabular-nums;display:flex;align-items:baseline}
+header .orologio b{font-size:30px;font-weight:400;letter-spacing:-.02em;color:var(--ink)}
+header .orologio span{font-size:17px;color:var(--ink3);margin-left:1px}
+header .orologio small{font-size:13px;color:var(--ink3);margin-top:3px}
+.r.err span:first-child,.r.err em{color:var(--err);font-weight:600}
+/* livelli sempre visibili: nei riquadri stretti le righe extra vanno su due colonne */
+.box .forn .vuoto{font-size:.82em;padding:4px 0}
+.box.minimo .altre{grid-template-columns:repeat(2,minmax(0,1fr));grid-column-gap:14px;grid-row-gap:3px}
+.box.minimo .altre .avv{grid-column:1/-1}
+.box.minimo .altre .r{grid-template-columns:minmax(0,1fr) minmax(2em,.6fr) 3em}
+/* testata sugli schermi meno larghi */
+@media (max-width:1600px){ .marchio small{display:none} header .orologio small{display:none} header .orologio b{font-size:25px} header .orologio{margin:0 14px 0 8px} }
+@media (max-width:1366px){ .sistema .kpi:first-child{display:none} .sistema .kpi:nth-child(2){padding-left:0!important;border-left:0} }
+@media (max-width:1180px){ header .orologio span{display:none} }
+/* riquadri piccolissimi: per lasciare posto ai livelli si tolgono modello, avvisi ripetuti (restano chip e triangolo) e margini */
+.box.minimo .tt .mod{display:none}
+.box.minimo .altre .avv{display:none}
+.box.minimo .ora{padding:3px 8px}
+.box.minimo .ora .av{margin-top:2px}
+.box.minimo .tt{margin-bottom:0}
+#griglia.scorre{overflow-y:auto;grid-auto-rows:max-content;align-content:start}
+#griglia.scorre .box{height:auto}
+
+/* ================= testata (passata unslop) =================
+   Spazi a multipli di 4: 24 fra i gruppi, 8 dentro i gruppi. Nome in minuscolo come firma,
+   lo stato si legge dal pallino pieno (lo stesso dei pallini in basso), il testo resta neutro. */
+header{padding:0 24px!important;height:64px;background:var(--bg)}
+header>*{margin-right:24px}
+header>*:last-child,header>[hidden]{margin-right:0}
+[hidden]{display:none!important}
+.marchio{display:flex;flex-direction:column;justify-content:center;margin-right:32px!important;line-height:1}
+.marchio h1{font-family:var(--testo)!important;font-size:20px!important;font-weight:600!important;text-transform:none!important;letter-spacing:0!important;color:var(--ink);margin:0}
+.marchio small{display:block!important;font-family:var(--testo)!important;font-size:13px!important;font-weight:400!important;color:var(--ink3)!important;letter-spacing:0!important;margin-top:4px}
+.sistema{height:40px}
+.kpi{padding:0 16px!important;border-left:1px solid var(--line)}
+.kpi:first-child{padding-left:0!important;border-left:0}
+.kpi small{font-size:13px;color:var(--ink3);line-height:16px;margin-bottom:4px}
+.kpi b{font-family:var(--testo)!important;font-size:17px!important;font-weight:500!important;line-height:20px;color:var(--ink)!important;font-variant-numeric:tabular-nums}
+.kpi.err b{color:var(--err)!important}
+.kpi b svg{display:none}
+.kpi b svg.freccia{display:block;margin:0 0 0 4px;color:var(--ink3)}
+.kpi.clic{border-radius:8px;cursor:pointer}
+.kpi.clic:hover{background:rgba(20,20,20,.05)}
+.kpi.clic:hover svg.freccia{color:var(--ink)}
+i.stato{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;flex:none;background:#A79F94}
+i.stato.verde{background:#2F9E57}i.stato.giallo{background:#E2B04A}i.stato.rosso{background:var(--err)}
+header button{height:36px;padding:0 16px;border-radius:8px;font-size:15px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+header button:hover{background:#fff;border-color:rgba(20,20,20,.18)}
+header .icone{display:flex;align-items:center}
+header .icone button.ico{width:36px;padding:0;display:flex;align-items:center;justify-content:center;margin-right:8px;color:var(--ink2)}
+header .icone button.ico:last-child{margin-right:0}
+header .icone button.ico svg{margin:0}
+header .orologio{margin:0!important;padding-left:24px;border-left:1px solid var(--line);height:40px;justify-content:center;align-items:flex-end}
+header .orologio b{font-size:28px!important;font-weight:400;letter-spacing:0}
+header .orologio span{font-size:16px!important}
+header .orologio small{font-size:13px;margin-top:4px}
+@media (max-width:1600px){ .marchio{margin-right:24px!important} .marchio small{display:none!important} .kpi{padding:0 12px!important} }
+@media (max-width:1440px){ header>*{margin-right:16px} header .orologio{padding-left:16px} header .orologio small{display:none} }
+@media (max-width:1180px){ #bRegistro{display:none} }
+
+/* ================= resto del programma (passata unslop, stessa direzione della testata) =================
+   Niente corsivo ne' maiuscole spaziate, un messaggio per volta, spazi a multipli di 4,
+   stato sempre dal pallino o dal chip, testo neutro. */
+.vuoto{font-style:normal!important;color:var(--ink3);font-size:14px}
+.ora.spenta{display:flex;flex-direction:column;color:var(--ink)}
+.ora.spenta span{font-weight:500}
+.ora.spenta small{font-size:.86em;color:var(--ink3);margin-top:4px}
+.chip{height:24px;padding:0 8px;border-radius:6px;font-size:13px;font-weight:500}
+.box .tt h2{font-weight:600}
+.box .meta{font-size:12px}
+/* colonna In stampa: via il quadratino che sembrava una casella da spuntare */
+.cj .foglio{display:none!important}
+.cj .pn .nm{color:var(--ink2)}
+#col h3{margin-bottom:8px}
+/* scheda della stampante: il chip di stato accanto al nome, un solo modo per chiudere (la X) */
+#det .barraDet #indietro{display:none}
+#det .barraDet .mod{margin-right:16px!important}
+#det .barraDet #dStato{margin-right:auto}
+#det .barraDet h2{font-weight:600}
+/* pannello Rete: titoli in minuscolo come il resto */
+#rete .testa h2{font-family:var(--testo)!important;text-transform:none!important;letter-spacing:0!important;font-size:20px!important;font-weight:600!important}
+#rete .sezione>h3{font-family:var(--testo)!important;text-transform:none!important;letter-spacing:0!important;font-size:17px!important;font-weight:600!important}
+#rete .sezione{margin-top:32px}
+.riassunto>div,.pr,.pc,.tabrete{border-radius:16px}
+.riassunto b{font-size:22px;font-weight:500!important}
+/* impostazioni: pannello piu' largo, le spiegazioni non vanno a capo su tre righe */
+#imp{width:440px!important;top:72px!important;right:24px!important;padding:16px 20px!important;border-radius:16px!important}
+#imp h3{font-size:17px;font-weight:600;margin:0 0 8px}
+#imp h3.sotto{margin-top:24px}
+#imp .opz{padding:8px 0}
+#imp .opz small{display:block;margin-top:2px}
+/* elenco eventi */
+#log{border-radius:16px}
+.ora.libera{text-align:left;justify-content:flex-start;align-items:center}
+.ora.libera.spenta{flex-direction:column;justify-content:center;align-items:flex-start}
+
+/* ================= tastiera: anello di fuoco ben visibile ================= */
+.box:focus,.cj:focus,#pallini i:focus,.kpi.clic:focus,footer .nastro:focus,button:focus,select:focus,input:focus{outline:3px solid var(--acc);outline-offset:2px}
+.box:focus:not(:focus-visible),.cj:focus:not(:focus-visible),#pallini i:focus:not(:focus-visible),.kpi.clic:focus:not(:focus-visible),footer .nastro:focus:not(:focus-visible){outline:none}
+footer .nastro:focus{outline-offset:-3px;outline-color:#E2B04A}
+#pallini i:focus{outline-color:#E2B04A}
+.tasti{display:grid;grid-template-columns:max-content minmax(0,1fr);grid-gap:6px 12px;margin:4px 0 8px;font-size:14px;color:var(--ink2)}
+.tasti dt{margin:0;white-space:nowrap}.tasti dd{margin:0;align-self:center}
+kbd{display:inline-block;min-width:22px;height:22px;padding:0 6px;border:1px solid rgba(20,20,20,.18);border-bottom-width:2px;border-radius:5px;
+  background:var(--card);font-family:var(--mono);font-size:12px;line-height:19px;text-align:center;color:var(--ink)}
+.prova-font{margin:4px 0 16px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-size:17px}
+.prova-font span{font-variant-numeric:tabular-nums}
+.azioni{display:flex;flex-wrap:wrap}.azioni button,.azioni a.bottone{margin:0 8px 8px 0}
+button.primo,a.bottone.primo{background:var(--ink);color:#fff;border-color:var(--ink)}
+a.bottone{display:inline-flex;align-items:center;text-decoration:none;color:inherit;border:1px solid var(--line);border-radius:8px;padding:6px 12px;font-size:15px}
+body.remoto #bEsci,body.remoto #bImp,body.remoto #bPref,body.remoto #bPieno,body.remoto #dPref,body.remoto #bCodaMac{display:none!important}
+.riquadro-imp{border-top:1px solid var(--line);padding:10px 0;font-size:15px;line-height:1.45;color:var(--ink2)}
+.riquadro-imp b{color:var(--ink);font-weight:600}
+.codice-gh{font-family:var(--mono);font-size:28px;letter-spacing:.08em;color:var(--ink);margin:8px 0 12px;font-variant-numeric:tabular-nums}
+.ip-riga{display:flex;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.ip-riga span{margin-right:auto}.ip-riga em{font-style:normal;color:var(--ink3);margin-left:8px}
+.ip-nuovo{display:flex;margin-top:8px}.ip-nuovo input{flex:1 1 0;margin-right:8px;font:inherit;font-size:15px;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.indirizzo-rete{font-family:var(--mono);font-size:15px;color:var(--ink);word-break:break-all}
+.info-app{border-top:1px solid var(--line);padding:10px 0 4px;font-size:14px;line-height:1.6;color:var(--ink2)}
+.info-app a{color:var(--acc)}
+</style>
+</head>
+<body>
+<header>
+  <div class="marchio"><h1>Monitor stampanti</h1><small>Ricordi Appesi</small></div>
+  <div class="sistema" id="sistema" role="status"></div>
+  <button id="bRegistro" title="Registro stampe (S)">Registro stampe</button>
+  <div class="icone">
+    <button id="bPref" class="ico" title="Apri Stampanti e scanner nelle Preferenze di Sistema (P)" aria-label="Preferenze stampanti"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6z"/></svg></button>
+    <button id="bImp" class="ico" title="Impostazioni (I)" aria-label="Impostazioni"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.2 2h-.4a2 2 0 0 0-2 2v.2a2 2 0 0 1-1 1.7l-.4.3a2 2 0 0 1-2 0l-.2-.1a2 2 0 0 0-2.7.7l-.2.4a2 2 0 0 0 .7 2.7l.2.1a2 2 0 0 1 1 1.7v.5a2 2 0 0 1-1 1.8l-.2.1a2 2 0 0 0-.7 2.7l.2.4a2 2 0 0 0 2.7.7l.2-.1a2 2 0 0 1 2 0l.4.3a2 2 0 0 1 1 1.7v.2a2 2 0 0 0 2 2h.4a2 2 0 0 0 2-2v-.2a2 2 0 0 1 1-1.7l.4-.3a2 2 0 0 1 2 0l.2.1a2 2 0 0 0 2.7-.7l.2-.4a2 2 0 0 0-.7-2.7l-.2-.1a2 2 0 0 1-1-1.8v-.5a2 2 0 0 1 1-1.7l.2-.1a2 2 0 0 0 .7-2.7l-.2-.4a2 2 0 0 0-2.7-.7l-.2.1a2 2 0 0 1-2 0l-.4-.3a2 2 0 0 1-1-1.7V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
+    <button id="bPieno" class="ico" title="Esci o torna a tutto schermo (ctrl cmd F)" aria-label="Tutto schermo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg></button>
+  </div>
+  <button id="bEsci" style="display:none">Chiudi</button>
+  <div class="orologio" aria-label="Ora"><div class="ore"><b id="oHM">--:--</b><span id="oS">:--</span></div><small id="oData"></small></div>
+  <button id="bRete" hidden></button><button id="bAggiorna" hidden></button>
+</header>
+
+<div id="area">
+  <div id="griglia"><div class="vuoto" style="padding:40px">Sto interrogando le stampanti…</div></div>
+  <aside id="col"><h3><span class="punto" id="pCol"></span>In stampa<span class="mono" id="nCol"></span></h3>
+    <div id="colLista"></div><div id="colVuoto">Nessuna stampa in corso</div></aside>
+</div>
+
+<footer id="barra">
+  <div class="nastro" title="Apri tutti gli eventi (E)" tabindex="0" role="button" aria-label="Ultimi eventi, apri l'elenco completo"><div class="scorre" id="scorre"></div></div>
+  <div class="pallini" id="pallini" aria-label="Stato delle stampanti"></div>
+</footer>
+<div id="log" role="dialog" aria-label="Eventi"><div class="logTesta"><b>Eventi</b><button class="chiudi piccolo" id="logChiudi" aria-label="Chiudi gli eventi"></button></div><div id="logLista"></div></div>
+
+<section id="det" class="foglio-pieno" role="dialog" aria-label="Scheda della stampante">
+  <div class="barraDet"><button id="indietro">Tutte le stampanti</button><h2 id="dNome"></h2><span class="mod" id="dMod"></span><span id="dStato"></span>
+    <span class="esitoPref" id="esitoPref"></span>
+    <button id="dPref" class="ic" title="Apre Stampanti e scanner con questa stampante e la finestra Opzioni e forniture"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Opzioni e forniture</button>
+    <button class="chiudi" id="dChiudi" aria-label="Chiudi la scheda"></button></div>
+  <div class="sx">
+    <div class="pann"><h3>Inchiostro e toner</h3><div id="dCart"></div></div>
+    <div class="pann"><h3>Altre forniture e carta</h3><div id="dAltre"></div></div>
+    <div class="pann"><h3>Stampante</h3><dl class="kv" id="dInfo"></dl></div>
+  </div>
+  <div class="dx">
+    <div class="cifre" id="dCifre"></div>
+    <div class="pann"><h3>Pagine negli ultimi 14 giorni</h3><div class="grafWrap"><div class="asse" id="dAsse"></div><div class="grafico" id="dGraf"></div></div></div>
+    <div class="pann" style="display:grid;grid-template-rows:auto minmax(0,1fr)">
+      <div class="schede" id="schedeDet"><button data-t="coda">Coda</button><button class="on" data-t="stampe">Stampe</button><button data-t="eventi">Eventi</button><button data-t="interni">Dentro la stampante</button><button data-t="rete">Rete</button><button data-t="car">Caratteristiche</button></div>
+      <div class="lista" id="dLista"></div>
+    </div>
+  </div>
+</section>
+
+<section id="rete" class="foglio-pieno" role="dialog" aria-label="Rete e computer">
+  <div class="testa"><h2>Rete</h2><span class="sotto" id="reteSotto">Sto controllando la rete…</span>
+    <button class="chiudi" id="chiudiRete" aria-label="Chiudi"></button></div>
+  <div class="corpo" id="reteCorpo"></div>
+</section>
+
+<section id="registro" class="foglio-pieno" role="dialog" aria-label="Registro stampe">
+  <div class="h"><h2>Registro stampe</h2>
+    <div class="schede" id="schedeReg" style="margin:0"><button class="on" data-t="remoti">Dagli altri computer</button><button data-t="mac">Da questo Mac</button></div>
+    <span class="spazio"></span>
+    <select id="periodo"><option value="1">oggi</option><option value="7" selected>ultimi 7 giorni</option><option value="30">ultimi 30 giorni</option><option value="0">tutto il registro</option></select>
+    <button id="csv">Esporta in CSV</button><button class="chiudi" id="chiudiReg" aria-label="Chiudi il registro"></button></div>
+  <div id="privacy"></div><div id="esito" class="esito"></div>
+  <div id="riepilogo" class="riepilogo"></div>
+  <div class="tabella" id="regTabella"></div>
+</section>
+
+<div id="imp" role="dialog" aria-label="Impostazioni">
+  <h3>Quando parte una stampa<button class="chiudi piccolo" id="impChiudi" aria-label="Chiudi le impostazioni" style="margin-left:auto"></button></h3>
+  <div class="opz"><label for="oSveglia">Riaccendi lo schermo<small>Anche se il monitor è spento o in stop</small></label><input type="checkbox" class="int" id="oSveglia"></div>
+  <div class="opz"><label for="oSsMac">Chiudi il salvaschermo di macOS<small>Se il Mac chiede la password, compare la schermata di accesso</small></label><input type="checkbox" class="int" id="oSsMac"></div>
+  <div class="opz"><label for="oSveglio">Non mandare il Mac in stop<small>Lo schermo può spegnersi, il Mac resta acceso per ricevere le stampe</small></label><input type="checkbox" class="int" id="oSveglio"></div>
+  <div class="opz"><label>Prova<small id="provaTesto">Spegne lo schermo e lo riaccende dopo 10 secondi</small></label><button id="bProva">Prova ora</button></div>
+  <h3 class="sotto">Monitoraggio</h3>
+  <div class="opz"><label>Rileggi forniture e dati interni<small>Senza aspettare il prossimo giro</small></label><button id="bAggiorna2">Rileggi ora</button></div>
+  <div class="opz"><label for="oRete">Controlla la rete e i computer ogni</label><select id="oRete"><option value="30">30 secondi</option><option value="60">1 minuto</option><option value="120">2 minuti</option><option value="300">5 minuti</option></select></div>
+  <div class="opz"><label for="oFreq">Aggiorna le stampe in corso ogni</label><select id="oFreq"><option value="2">2 secondi (più pesante)</option><option value="3">3 secondi</option><option value="5">5 secondi</option><option value="10">10 secondi</option></select></div>
+  <div class="opz"><label for="oForn">Rileggi le forniture ogni</label><select id="oForn"><option value="60">1 minuto</option><option value="120">2 minuti</option><option value="300">5 minuti</option><option value="900">15 minuti</option></select></div>
+  <div class="opz"><label for="oSuono">Suono quando una stampante va in errore</label><input type="checkbox" class="int" id="oSuono"></div>
+  <h3 class="sotto">Tastiera</h3>
+  <dl class="tasti">
+    <dt><kbd>Tab</kbd></dt><dd>passa da un comando al successivo</dd>
+    <dt><kbd>Invio</kbd> <kbd>Spazio</kbd></dt><dd>apre quello che è selezionato</dd>
+    <dt><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></dt><dd>si sposta fra le stampanti</dd>
+    <dt><kbd>1</kbd> … <kbd>9</kbd></dt><dd>apre la stampante in quella posizione</dd>
+    <dt><kbd>R</kbd></dt><dd>rete e computer</dd>
+    <dt><kbd>S</kbd></dt><dd>registro stampe</dd>
+    <dt><kbd>E</kbd></dt><dd>elenco degli eventi</dd>
+    <dt><kbd>I</kbd></dt><dd>impostazioni</dd>
+    <dt><kbd>P</kbd></dt><dd>Stampanti e scanner di macOS</dd>
+    <dt><kbd>Esc</kbd></dt><dd>chiude il pannello aperto</dd>
+    <dt><kbd>ctrl</kbd> <kbd>cmd</kbd> <kbd>F</kbd></dt><dd>esce o torna a tutto schermo</dd>
+  </dl>
+  <h3 class="sotto">Aspetto</h3>
+  <div class="opz"><label for="oFont">Carattere dei testi<small>Nomi, stati e pannelli</small></label><select id="oFont"><option value="figtree">Figtree</option><option value="sistema">Sistema (San Francisco)</option><option value="helvetica">Helvetica Neue</option><option value="avenir">Avenir Next</option><option value="gill">Gill Sans</option><option value="verdana">Verdana</option><option value="georgia">Georgia</option></select></div>
+  <div class="opz"><label for="oFontNum">Carattere dei numeri<small>Percentuali, pagine, orari e indirizzi</small></label><select id="oFontNum"><option value="fira">Fira Code</option><option value="menlo">Menlo</option><option value="courier">Courier New</option><option value="testo">Lo stesso dei testi</option></select></div>
+  <p class="prova-font" id="provaFont" aria-live="polite"></p>
+  <div class="opz"><label for="oLivelli">Livelli delle forniture<small>Cartucce in piedi, barre orizzontali o scelta automatica secondo lo spazio</small></label><select id="oLivelli"><option value="auto">Automatico</option><option value="verticale">Cartucce verticali</option><option value="orizzontale">Barre orizzontali</option></select></div>
+  <div class="opz"><label for="oSoglia">Avvisa quando un colore scende sotto</label><select id="oSoglia"><option value="10">10%</option><option value="15">15%</option><option value="20">20%</option><option value="25">25%</option></select></div>
+  <h3 class="sotto">Accesso dalla rete</h3>
+  <div id="accBox" class="riquadro-imp"></div>
+  <h3 class="sotto">Aggiornamenti</h3>
+  <div class="opz"><label for="oAggAuto">Installa da solo<small>Di notte, quando nessuno sta stampando</small></label><input type="checkbox" class="int" id="oAggAuto"></div>
+  <div id="aggBox" class="riquadro-imp"></div>
+  <h3 class="sotto">Informazioni</h3>
+  <div class="info-app">
+    <b>Monitor Stampanti</b> <span id="infoVer"></span><br>
+    © 2026 Francesco Bondi · Ricordi Appesi, Faenza (RA)<br>
+    <a href="https://ricordiappesi.com" data-esterno>ricordiappesi.com</a> · <a href="https://francescobondi.net" data-esterno>francescobondi.net</a> · <a href="https://www.instagram.com/ricordiappesi_/" data-esterno>Instagram @ricordiappesi_</a><br>
+    <a href="https://github.com/francescobondii/monitor-stampanti" data-esterno>Codice e versioni su GitHub</a><br>
+    Software libero con licenza MIT: puoi usarlo, modificarlo e condividerlo citando l'autore.<br>
+    <span style="color:var(--ink3)">Caratteri Figtree e Fira Code con licenza SIL Open Font License 1.1.</span>
+    <div class="azioni" style="margin-top:10px"><a class="bottone" href="https://github.com/sponsors/francescobondii" data-esterno>Sostieni il progetto</a></div>
+  </div>
+</div>
+
+
+
+<script>
+(function(){
+var $ = function(id){ return document.getElementById(id); };
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c];}); }
+function due(n){ return ("0"+n).slice(-2); }
+function hh(t){ if(!t) return ""; var d=new Date(t*1000); return due(d.getHours())+":"+due(d.getMinutes()); }
+function hhs(t){ if(!t) return ""; var d=new Date(t*1000); return hh(t)+":"+due(d.getSeconds()); }
+function giorno(t){ if(!t) return ""; var d=new Date(t*1000), o=new Date(); if(d.toDateString()===o.toDateString()) return hh(t); return d.getDate()+"/"+(d.getMonth()+1)+" "+hh(t); }
+function fra(t){ if(!t) return "–"; var s=Math.max(0,Math.round(Date.now()/1000-t)); return s<60?s+" s fa":(s<3600?Math.round(s/60)+" min fa":giorno(t)); }
+function num(n){ return (n==null||n==="")?"":Number(n).toLocaleString("it-IT"); }
+function get(url, cb){ var x=new XMLHttpRequest(); x.open("GET",url,true);
+  x.onload=function(){ cb&&cb(x.status===200?x.responseText:null); }; x.onerror=function(){ cb&&cb(null); }; x.send(); }
+function getJSON(url, cb){ get(url,function(t){ var d=null; try{ d=JSON.parse(t); }catch(e){} cb(d); }); }
+
+/* flex gap non supportato (WebKit di macOS 10.13): i margini nel CSS fanno gia' da ripiego */
+
+function ico(d,w){ return '<svg width="'+(w||14)+'" height="'+(w||14)+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>'; }
+var I_OK='<circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.5 2.5 4.5-5"/>',
+    I_PRINT='<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/>',
+    I_ERR='<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>',
+    I_OFF='<path d="M2 2l20 20M8.5 16.5a5 5 0 0 1 7 0M5 12.9a10 10 0 0 1 5.2-2.8M19 12.9a10 10 0 0 0-2.3-1.6M2 8.8a15 15 0 0 1 4.2-2.6M22 8.8A15 15 0 0 0 11 5M12 20h.01"/>',
+    I_INFO='<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+    I_LIVE='<path d="M4.9 19.1a10 10 0 0 1 0-14.2M19.1 4.9a10 10 0 0 1 0 14.2M7.8 16.2a6 6 0 0 1 0-8.4M16.2 7.8a6 6 0 0 1 0 8.4"/><circle cx="12" cy="12" r="1.5"/>',
+    I_X='<path d="M6 6l12 12M18 6 6 18"/>',
+    I_WIFI='<path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M2 9a15 15 0 0 1 20 0M12 20h.01"/>';
+var ICON_GEN=window.ICON_GEN='<svg class="gen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6z"/></svg>';
+var I_PAUSA='<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>';
+var ICON_ALL='<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4.5M12 17h.01" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>';
+["logChiudi","dChiudi","chiudiReg","impChiudi","chiudiRete"].forEach(function(id){ $(id).innerHTML=ico(I_X,16); });
+
+var D=null, IMP={soglia:15}, inFinestra=false;
+
+/* ---------- utilita' sulle stampanti ---------- */
+var SIGLE=[["light light black","LLK"],["light black","LK"],["photo black","PK"],["matte black","MK"],["light cyan","LC"],["light magenta","LM"],
+  ["vivid light magenta","VLM"],["vivid magenta","VM"],["black","K"],["nero","K"],["cyan","C"],["ciano","C"],["magenta","M"],["yellow","Y"],["giallo","Y"],
+  ["gray","GY"],["grey","GY"],["grigio","GY"],["red","R"],["rosso","R"],["blue","B"],["blu","B"],["green","G"],["verde","G"],["orange","OR"],["violet","V"]];
+function sigla(nome){
+  var n=(nome||"").toLowerCase();
+  if(n.length<=5) return nome;
+  for(var i=0;i<SIGLE.length;i++) if(n.indexOf(SIGLE[i][0])>=0) return SIGLE[i][1];
+  return nome.slice(0,5);
+}
+function attivo(s){ for(var i=0;i<s.lavori_attivi.length;i++) if(s.lavori_attivi[i].stato_codice===5) return s.lavori_attivi[i]; return null; }
+function inchiostri(s){ return s.forniture.filter(function(f){ return f.gruppo==="inchiostro"; }); }
+function chip(s){
+  if(s.raggiungibile===false) return '<span class="chip spenta">'+ico(I_OFF,13)+'Non risponde</span>';
+  if(s.problema) return '<span class="chip err">'+ico(I_ERR,13)+'Errore</span>';
+  if(s.in_uso) return '<span class="chip uso">'+ico(I_PRINT,13)+'In stampa</span>';
+  if(inattiva(s)) return '<span class="chip inatt">'+ico(I_PAUSA,13)+'Inattiva</span>';
+  return '<span class="chip ok">'+ico(I_OK,13)+'Pronta</span>';
+}
+/* inattiva come in macOS: accesa e pronta, ma senza lavori */
+function inattiva(s){ return !s.in_uso && !s.in_coda && !s.problema && s.raggiungibile!==false && s.stato_codice===3 && !s.stampa_diretta && !s.riscaldamento; }
+function iconaSt(s){
+  return '<span class="icst" data-k="'+(s.icona?1:0)+(s.problema?1:0)+esc(s.coda)+'">'+(s.icona?'<img src="/api/icona?coda='+encodeURIComponent(s.coda)+'" alt="" onerror="this.parentNode.innerHTML=ICON_GEN">':ICON_GEN)+
+    (s.problema?'<span class="allarme" title="'+esc(s.errore_testo)+'">'+ICON_ALL+'</span>':'')+'</span>';
+}
+function percTesto(f){ if(f.percentuale===0&&f.carta!==undefined) return "vuoto"; if(f.percentuale!=null) return f.percentuale+"%"; return (f.nota==="presente"||f.nota==="carta presente")?"ok":"–"; }
+function riga(f, tipo){
+  var p=f.percentuale, pres=(f.nota==="presente"||f.nota==="carta presente"), w=p!=null?p:(pres?100:0);
+  var err=(tipo==="v"&&p===0)||(tipo==="r"&&p!=null&&p>=85)||(tipo==="f"&&f.basso);
+  if(tipo==="v"&&p===0) return '<div class="r err vuoto-v" title="'+esc(f.nome)+' vuoto"><span>'+esc(f.nome+(f.carta?" · "+f.carta:""))+'</span><span class="b"><i style="width:100%;background:var(--err);opacity:.25"></i></span><em>vuoto</em></div>';
+  var nome=f.nome+(tipo==="v"&&f.carta?" · "+f.carta:"");
+  return '<div class="r'+(err?' err':'')+'" title="'+esc(nome)+'"><span>'+esc(nome)+'</span><span class="b"><i style="width:'+w+'%;'+(err?'background:var(--err)':'')+(p==null&&!pres?'':'')+'"></i></span><em>'+percTesto(f)+'</em></div>';
+}
+function tubo(f){
+  var p=f.percentuale, ign=p==null, pres=f.nota==="presente";
+  return '<div class="cc'+(f.basso?' basso':'')+(ign?' ignoto':'')+'" title="'+esc(f.nome)+' '+(pres?'presente, livello non comunicato':percTesto(f))+' · soglia '+IMP.soglia+'%"><div class="tubo"><s class="soglia" style="bottom:'+IMP.soglia+'%"></s>'+
+    '<i style="height:'+(ign?(pres?100:0):p)+'%;background:'+esc(f.colore)+(ign?';opacity:.35':'')+'"></i></div><b>'+percTesto(f)+'</b><span>'+esc(sigla(f.nome))+'</span></div>';
+}
+
+/* ---------- riquadri ---------- */
+function box(s){
+  var ink=inchiostri(s), j=s.lavori_attivi[0], att=attivo(s), ora;
+  var lavoro=att||j;
+  if(s.raggiungibile===false){
+    ora='<div class="ora libera spenta"><span>'+(s.agg?'Non risponde da '+fra(s.agg).replace(" fa",""):'Non risponde')+'</span><small>Potrebbe essere spenta o fuori rete</small></div>';
+  } else if(lavoro){
+    var perc=(lavoro.pagine_totali&&lavoro.pagine)?Math.round(100*lavoro.pagine/lavoro.pagine_totali):0;
+    var coda=s.lavori_attivi.length-1;
+    var chi=[lavoro.utente, lavoro.remoto?lavoro.computer:"questo Mac"].filter(Boolean).join(" · ");
+    ora='<div class="ora lavoro" title="Apri la coda di stampa"><div class="doc">'+(lavoro.documento==="(senza nome)"?'<i>documento nascosto</i>':esc(lavoro.documento))+'</div>'+
+      '<div class="chi">'+esc(chi||"mittente nascosto")+'<span class="tag">'+esc(lavoro.via_testo||"")+'</span></div>'+
+      (lavoro.stato_codice!==5?'<div class="av" style="color:var(--warn)"><span>'+esc(lavoro.stato)+(lavoro.motivi&&lavoro.motivi.length?' · '+esc(lavoro.motivi.join(", ")):'')+'</span>'+(coda>0?'<span style="margin-left:auto;color:var(--ink3)">+'+coda+' in coda</span>':'')+'</div>':
+       '<div class="av"><span class="b"><i class="'+(lavoro.pagine_totali?'':'indet')+'" style="width:'+perc+'%"></i></span><span>'+
+       (lavoro.pagine_totali?(lavoro.pagine||0)+' di '+lavoro.pagine_totali+' pagine':(lavoro.pagine?lavoro.pagine+' pagine':'in stampa'))+(coda>0?' · +'+coda+' in coda':'')+'</span></div>'+
+       (s.fase?'<div class="fase">'+esc(s.fase)+'</div>':''))+'</div>';
+  } else if(s.stampa_diretta){
+    ora='<div class="ora lavoro" title="Apri la coda di stampa"><div class="doc">Lavoro mandato direttamente alla stampante</div><div class="chi">La stampante non dice chi lo ha inviato</div>'+
+      '<div class="av"><span class="b"><i class="indet"></i></span><span>in stampa</span></div>'+(s.fase?'<div class="fase">'+esc(s.fase)+'</div>':'')+'</div>';
+  } else {
+    ora='<div class="ora libera"><span>'+(s.riscaldamento?'Si sta scaldando':(inattiva(s)?'<b>Inattiva</b>':'Pronta')+(s.ultima?' · ultima stampa '+(Date.now()/1000-s.ultima<43200?'alle '+hh(s.ultima):giorno(s.ultima)):' · nessuna stampa registrata'))+'</span></div>';
+  }
+  var cart=ink.length?('<div class="cart">'+ink.map(tubo).join("")+'</div><div class="cartRighe" data-n="'+ink.length+'">'+ink.map(function(f){
+      return '<div class="r'+(f.basso?' err':'')+'"><span><i class="cpt" style="background:'+esc(f.colore)+'"></i>'+esc(sigla(f.nome))+'</span><span class="b"><i style="width:'+(f.percentuale||0)+'%;background:'+esc(f.colore)+'"></i></span><em>'+percTesto(f)+'</em></div>';
+    }).join("")+'</div>'):(s.raggiungibile===false?'':'<div class="vuoto">Livelli di inchiostro non comunicati</div>');
+  function utile(f){ return f.percentuale!=null || f.nota==="presente" || f.nota==="carta presente"; }
+  var altre=s.forniture.filter(function(f){return f.gruppo!=="inchiostro" && utile(f);}).map(function(f){ return riga(f, f.gruppo==="recupero"?"r":"a"); }).join("")+
+            (s.vassoi||[]).map(function(v){ return riga(v,"v"); }).join("");
+  var avv="";
+  if(s.problema && s.errore_testo && s.raggiungibile!==false) avv='<div class="avv">'+ico(I_ERR,16)+esc(s.errore_testo)+'</div>';
+  else { var w=s.motivi.filter(function(m){return m.gravita!=="errore"&&m.codice!=="paused";})[0]; if(w) avv='<div class="avv giallo">'+ico(I_INFO,16)+esc(w.testo)+'</div>'; }
+  var vecchio=s.agg && (Date.now()/1000-s.agg)>Math.max(30,(IMP.freq||2)*6);
+  var meta='<span>'+esc(s.proto||"")+(s.ip||s.host?' · '+esc(s.ip||s.host):'')+'</span>'+(s.lat!=null||s.rete_min?'<span class="latm" title="Risposta in rete, un trattino al minuto">'+(s.rete_min?miniStr(s.rete_min.slice(-20)):'')+(s.lat!=null?s.lat+' ms':'')+'</span>':'')+
+    (s.pagine_totali?'<span>'+num(s.pagine_totali)+' pag. totali</span>':'')+'<span class="agg'+(vecchio?' vecchio':'')+'" data-agg="'+(s.agg||0)+'">agg. '+fra(s.agg)+'</span>';
+  return '<article class="box'+(s.in_uso?' uso':'')+(s.problema?' errore':'')+(inattiva(s)?' inattiva':'')+'" data-coda="'+esc(s.coda)+'" tabindex="0">'+
+    '<div class="tt">'+iconaSt(s)+'<div class="tit"><h2>'+esc(s.nome)+'</h2><div class="mod">'+esc([s.modello,s.luogo].filter(Boolean).join(" · "))+'</div></div>'+chip(s)+'</div>'+
+    ora+'<div class="forn">'+cart+'</div><div class="altre">'+altre+avv+'</div><div class="meta">'+meta+'</div></article>';
+}
+
+/* tutto in una schermata: colonne e righe scelte sullo spazio, poi il testo si adatta */
+function stretto(){ return window.innerWidth<900; }
+function troppoBassi(b){ var t=b.querySelector(".tubo"); return t && !b.classList.contains("orizz") && t.clientHeight<30; }
+/* altezza vera del contenuto: le righe del riquadro si chiudono sul contenuto e si misura dove finisce l'ultimo pezzo */
+function alto(b){
+  b.style.gridTemplateRows="repeat(5,max-content)";
+  var h=0, k=b.children;
+  for(var i=0;i<k.length;i++){ if(k[i].offsetHeight) h=Math.max(h, k[i].offsetTop+k[i].offsetHeight); }
+  b.style.gridTemplateRows="";
+  return h+parseFloat(getComputedStyle(b).paddingBottom||0);
+}
+/* "forma" di un riquadro: cambia solo se cambia qualcosa che ne modifica l'altezza
+   (righe, avvisi, testi molto piu' lunghi). Le percentuali e le pagine che avanzano non contano. */
+function forma(b){
+  var f=b.className.replace(/\b(compatto|orizz|minimo|nuova)\b/g,"").replace(/\s+/g," ");
+  for(var i=0;i<b.children.length;i++){ var c=b.children[i]; f+="|"+c.className+":"+c.childElementCount+":"+((c.textContent.length/24)|0); }
+  return f;
+}
+var ULTIMA_GRIGLIA="";
+/* tutto=false: rifa' i conti solo per i riquadri che hanno cambiato forma (a ogni aggiornamento) */
+function adatta(tutto){
+  var g=$("griglia"), boxes=g.querySelectorAll(".box"), n=boxes.length, W=g.clientWidth, H=g.clientHeight, best=null, i;
+  if(!n) return;
+  var firmaGriglia=n+"|"+W+"|"+H+"|"+(IMP.livelli||"auto");
+  if(firmaGriglia!==ULTIMA_GRIGLIA){ ULTIMA_GRIGLIA=firmaGriglia; tutto=true; }
+  if(g.classList.contains("scorre")){ if(tutto!==true) return; g.classList.remove("scorre"); }
+  if(stretto()){ g.style.gridTemplateColumns="minmax(0,1fr)"; g.style.gridTemplateRows="none";
+    for(i=0;i<n;i++){ boxes[i].style.setProperty("--s",1); boxes[i].classList.remove("compatto","orizz","minimo"); } return; }
+  for(var c=1;c<=n;c++){
+    var r=Math.ceil(n/c), w=(W-(c-1)*16)/c, h=(H-(r-1)*16)/r;
+    if(w<260) break;
+    var score=Math.min(w/1.15,h);
+    if(!best||score>best.s) best={c:c,r:r,s:score,h:h,w:w};
+  }
+  if(!best) best={c:1,r:n,h:300,w:W};
+  g.style.gridTemplateColumns="repeat("+best.c+",minmax(0,1fr))";
+  g.style.gridTemplateRows="repeat("+best.r+",minmax(0,1fr))";
+  /* tetto del testo: normale (1) o piu' grande se i riquadri sono ampi; mai piu' piccolo di partenza */
+  var tetto=Math.min(1.25,Math.max(1,Math.min(best.h/430,best.w/420)));
+  var modo=IMP.livelli||"auto";
+  var livelli=modo==="verticale"?[[],["compatto"],["compatto","minimo"]]:
+              modo==="orizzontale"?[["orizz"],["orizz","compatto"],["orizz","compatto","minimo"]]:
+              [[],["orizz"],["orizz","compatto"],["orizz","compatto","minimo"]];
+  for(i=0;i<n;i++){
+    var b=boxes[i], f=forma(b);
+    if(tutto!==true && b.__forma===f){
+      /* stessa forma: si rimettono solo le colonne delle barre, senza misurare niente */
+      var r=b.querySelector(".cartRighe");
+      if(r && b.__col && !r.style.gridTemplateColumns) colonne(b, b.__col);
+      continue;
+    }
+    adattaBox(b, tetto, livelli, modo);
+    b.__forma=forma(b);
+  }
+  /* ultima risorsa (schermo piccolo e tante stampanti): se un riquadro non ci sta nemmeno al minimo,
+     i riquadri prendono l'altezza che serve e la griglia scorre, cosi' i livelli restano tutti visibili */
+  var troppi=false;
+  for(i=0;i<n&&!troppi;i++) if(alto(boxes[i])>boxes[i].clientHeight+1) troppi=true;
+  if(troppi){
+    g.classList.add("scorre");
+    g.style.gridTemplateRows="none";
+    for(i=0;i<n;i++){ boxes[i].classList.remove("minimo"); boxes[i].classList.add("orizz","compatto"); boxes[i].style.setProperty("--s",.85); colonne(boxes[i], Math.min(2,maxColonne(boxes[i],.85))); boxes[i].__forma=""; }
+  } else g.classList.remove("scorre");
+}
+/* barre orizzontali: quante colonne usare perche' stiano tutte, larghe e leggibili */
+function colonne(b, c){
+  var r=b.querySelector(".cartRighe"); if(!r) return;
+  r.style.gridTemplateColumns="repeat("+c+",minmax(0,1fr))";
+  r.classList.toggle("due", c>1);
+  b.__col=c;
+}
+function maxColonne(b, k){
+  var r=b.querySelector(".cartRighe"); if(!r) return 1;
+  var nn=parseInt(r.getAttribute("data-n"),10)||1, w=b.clientWidth-40;
+  return Math.max(1, Math.min(nn, 4, Math.floor(w/(170*k))));
+}
+function adattaBox(b, tetto, livelli, modo){
+  var H0=b.clientHeight, k=tetto, orizz=false;
+  function sta(){ return alto(b)<=H0+1 && (modo==="verticale" || orizz || !troppoBassi(b)); }
+  function prova(v){ k=v; b.style.setProperty("--s",k); }
+  /* con le barre prova da una colonna in su e tiene la prima che ci sta */
+  function provaColonne(){
+    if(!orizz) return sta();
+    var m=maxColonne(b,k);
+    for(var c=1;c<=m;c++){ colonne(b,c); if(sta()) return true; }
+    colonne(b,m); return false;
+  }
+  var ok=false;
+  for(var L=0;L<livelli.length&&!ok;L++){
+    b.classList.remove("compatto","orizz","minimo");
+    for(var q=0;q<livelli[L].length;q++) b.classList.add(livelli[L][q]);
+    orizz=b.classList.contains("orizz");
+    var minimo=L===livelli.length-1?.52:(L===0&&modo==="auto"?.92:.8);
+    prova(tetto);
+    ok=provaColonne();
+    while(!ok && k>minimo){ prova(Math.round((k-.03)*100)/100); ok=provaColonne(); }
+  }
+  /* se avanza spazio il testo torna piu' grande, fino al tetto */
+  while(k<tetto && alto(b)<=H0-12){ var prima=k; prova(Math.min(tetto,Math.round((k+.03)*100)/100)); if(!provaColonne()){ prova(prima); provaColonne(); break; } }
+}
+var tAdatta=null;
+window.addEventListener("resize", function(){ clearTimeout(tAdatta); tAdatta=setTimeout(function(){ adatta(true); },120); });
+
+/* ---------- colonna In stampa ---------- */
+var NODI={}, FINITE=[], PRIMA={};
+/* spostamenti morbidi: chi cambia posto parte da dove era e scivola nel posto nuovo */
+function scorri(primaY){
+  Object.keys(NODI).forEach(function(k){
+    var n=NODI[k]; if(primaY[k]==null || n.classList.contains("entra")) return;
+    var dy=primaY[k]-n.getBoundingClientRect().top;
+    if(Math.abs(dy)<1) return;
+    n.style.transition="none"; n.style.webkitTransform=n.style.transform="translateY("+dy+"px) rotate(var(--rot,0deg))";
+    void n.offsetWidth;
+    n.style.transition="transform .7s cubic-bezier(.22,1,.36,1)"; n.style.webkitTransform=n.style.transform="";
+    setTimeout(function(){ n.style.transition=""; }, 720);
+  });
+}
+function voceLavoro(s,j){ return {k:s.coda+"|"+j.id+"|"+j.documento, s:s, j:j, st:j.stato_codice===5?"stampa":"attesa"}; }
+function disegnaColonna(){
+  var lista=$("colLista"), voci=[], adesso=Date.now(), ora={};
+  D.stampanti.forEach(function(s){
+    s.lavori_attivi.forEach(function(j){ var v=voceLavoro(s,j); voci.push(v); ora[v.k]=v; });
+    if(s.stampa_diretta){ var v={k:s.coda+"|diretta", s:s, j:{documento:"Lavoro mandato direttamente alla stampante", utente:"", via_testo:"diretta"}, st:"stampa"}; voci.push(v); ora[v.k]=v; }
+  });
+  // lavori spariti dall'elenco: se la stampante li da' come completati, restano verdi per qualche secondo
+  Object.keys(PRIMA).forEach(function(k){
+    if(ora[k]) return;
+    var p=PRIMA[k], fatto=null;
+    (p.s.recenti||[]).forEach(function(r){ if(!fatto && (r.id===p.j.id||r.documento===p.j.documento) && r.stato_codice===9) fatto=r; });
+    if(fatto) FINITE.push({k:k, s:p.s, j:fatto, t:adesso});
+  });
+  PRIMA=ora;
+  voci.sort(function(a,b){ return (a.st==="attesa")-(b.st==="attesa"); });
+  FINITE=FINITE.filter(function(f){ return adesso-f.t<7000; });
+  FINITE.forEach(function(f){ voci.push({k:f.k, s:f.s, j:f.j, st:"fatta"}); });
+  var vivi={};
+  voci.forEach(function(v,i){
+    vivi[v.k]=1;
+    var n=NODI[v.k];
+    if(!n){
+      n=document.createElement("div"); n.className="cj entra"; n.title="Apri la coda di stampa";
+      n.setAttribute("tabindex","0"); n.setAttribute("role","button");
+      n.innerHTML='<div class="pn"><span class="foglio"></span><span class="nm"></span><span class="jid mono"></span></div><div class="doc"></div><div class="chi"></div>'+
+        '<div class="av"><span class="b"><i></i></span><span class="pg"></span></div>';
+      NODI[v.k]=n;
+      (function(nn){ setTimeout(function(){ nn.classList.remove("entra"); }, 850); })(n);
+    }
+    n.className=n.className.replace(/ (stampa|attesa|fatta)/g,"")+" "+v.st;
+    n.setAttribute("data-coda", v.s.coda);
+    n.querySelector(".nm").innerHTML=(v.s.problema?'<span class="allarme mini">'+ICON_ALL+'</span>':'')+esc(v.s.nome);
+    n.querySelector(".jid").textContent=(v.j.id?"#"+v.j.id:"")+(v.j.kb?" · "+(v.j.kb<1024?v.j.kb+" KB":(v.j.kb/1024).toFixed(1).replace(".",",")+" MB"):"");
+    n.querySelector(".doc").textContent=v.j.documento==="(senza nome)"?"documento nascosto":v.j.documento;
+    var chi=[v.j.utente, v.j.remoto?v.j.computer:(v.j.via_testo==="diretta"?"":"questo Mac"), v.j.via_testo].filter(Boolean).join(" · ");
+    n.querySelector(".chi").textContent=chi;
+    var i2=n.querySelector(".av i"), tot=v.j.pagine_totali, p=v.j.pagine||0;
+    i2.className=(v.st==="stampa"&&!tot)?"indet":"";
+    i2.style.width=(v.st==="fatta"?100:(tot?Math.round(100*p/tot):0))+"%";
+    var t;
+    if(v.st==="attesa") t=v.j.stato+(v.j.motivi&&v.j.motivi.length?", "+v.j.motivi.join(", "):"");
+    else if(v.st==="fatta") t="completata"+(v.j.pagine?", "+v.j.pagine+" pagine":"");
+    else { t=(tot?p+"/"+tot:(p?p+" pag.":"in stampa"));
+      if(v.j.ppm) t+=" · "+String(v.j.ppm).replace(".",",")+" pag/min";
+      if(v.j.eta!=null) t+=" · fine tra "+(v.j.eta<1?"<1":Math.ceil(v.j.eta))+" min"; }
+    var pg=n.querySelector(".pg");
+    if(pg.textContent!==t){ pg.textContent=t; pg.classList.remove("salta"); void pg.offsetWidth; pg.classList.add("salta"); }
+    if(lista.children[i]!==n) lista.insertBefore(n, lista.children[i]||null);
+  });
+  Object.keys(NODI).forEach(function(k){
+    if(vivi[k]) return;
+    var n=NODI[k]; delete NODI[k];
+    if(n.parentNode) n.parentNode.removeChild(n);
+  });
+  var stampano=voci.filter(function(v){return v.st==="stampa";}).length, attesa=voci.filter(function(v){return v.st==="attesa";}).length;
+  $("colVuoto").style.display=voci.length?"none":"";
+  $("nCol").textContent=stampano+(attesa?" · "+attesa+" in attesa":"");
+  $("pCol").className="punto"+(stampano?" uso":"");
+}
+
+/* ---------- testata ---------- */
+function disegnaSistema(){
+  var s=D.stampanti, n=0, coda=0, err=0, ragg=0;
+  s.forEach(function(x){ x.lavori_attivi.forEach(function(j){ if(j.stato_codice===5) n++; else coda++; }); if(x.stampa_diretta) n++;
+    if(x.problema) err++; if(x.raggiungibile!==false) ragg++; });
+  var vecchio=D.agg_cups && (Date.now()/1000-D.agg_cups)>15;
+  $("sistema").innerHTML=
+    '<div class="kpi"><small>Collegamento</small><b><i class="stato '+(vecchio?'giallo':'verde')+'"></i><span data-agg="'+D.agg_cups+'">agg. '+fra(D.agg_cups)+'</span></b></div>'+
+    '<div class="kpi"><small>Raggiungibili</small><b>'+ragg+'/'+s.length+'</b></div>'+
+    '<div class="kpi"><small>In stampa</small><b style="color:'+(n?'var(--acc)':'inherit')+'">'+n+'</b></div>'+
+    '<div class="kpi"><small>In coda</small><b>'+coda+'</b></div>'+
+    '<div class="kpi poco"><small>Stampe oggi</small><b>'+num(D.oggi.stampe)+'</b></div>'+
+    '<div class="kpi poco"><small>Pagine oggi</small><b>'+num(D.oggi.pagine)+'</b></div>'+
+    '<div class="kpi'+(err?' err':'')+'"><small>Errori</small><b>'+(err?'<i class="stato rosso"></i>':'')+err+'</b></div>'+kpiRete();
+}
+
+function kpiRete(){
+  var r=D.rete||{}, pallino="grigio", t;
+  if(!r.t){ t="controllo…"; }
+  else if(r.ok===false){ pallino="rosso"; t=r.ms!=null?"DNS non risponde":"internet giù"; }
+  else { pallino=r.ms!=null&&r.ms>150?"giallo":"verde"; t=(r.ms!=null?r.ms+" ms":"ok"); }
+  if(r.pc_tot) t+=" · "+r.pc_on+"/"+r.pc_tot+" pc";
+  return '<div class="kpi clic'+(pallino==="rosso"?' err':'')+'" id="kRete" role="button" tabindex="0" title="Apri il monitoraggio della rete e dei computer (R)"><small>Rete</small><b><i class="stato '+pallino+'"></i>'+esc(t)+'<svg class="freccia" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></b></div>';
+}
+
+/* ---------- rete ---------- */
+function miniStr(st){ return '<span class="ministr">'+st.map(function(x){ return '<i class="'+(x===""?"vuoto":(x==="ok"?"":x))+'"></i>'; }).join("")+'</span>'; }
+function striscia(st, tit){ return '<div class="striscia" title="'+esc(tit||"ultimi 30 minuti, un trattino al minuto")+'">'+(st||[]).map(function(x){ return '<i class="'+(x===""?"vuoto":(x==="ok"?"":x))+'"></i>'; }).join("")+'</div>'; }
+function spark(arr, max, col, alto){
+  arr=(arr||[]).filter(function(v){ return v!=null; });
+  if(arr.length<2) return '<div class="legenda" style="grid-column:1/-1;margin-top:4px">Servono un paio di minuti di misure per il grafico.</div>';
+  var w=300,h=alto||28,mx=max||Math.max.apply(null,arr.concat([1])), pts=arr.map(function(v,i){ return (i*(w/(arr.length-1))).toFixed(1)+","+(h-2-(Math.min(v,mx)/mx)*(h-4)).toFixed(1); }).join(" ");
+  return '<svg class="spark" style="height:'+h+'px" viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none"><polyline points="'+pts+'" fill="none" stroke="'+col+'" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>';
+}
+function barreSegnale(r){ var n=r>-60?4:(r>-67?3:(r>-75?2:1)), h=""; for(var i=1;i<=4;i++) h+='<i class="'+(i<=n?'on':'')+'" style="height:'+(i*4)+'px"></i>'; return '<span class="segnale">'+h+'</span>'; }
+function colPunto(x){ return x==="no"?"var(--err)":(x==="lento"?"var(--legno)":"var(--ok)"); }
+function msTesto(ms){ return ms==null?"–":ms+" ms"; }
+function descrStoria(st){
+  if(!st) return "nessuna misura ancora";
+  var parti=[];
+  if(st.perdita) parti.push("perdita "+st.perdita+"%"); else parti.push("perdita 0%");
+  var no=st.minuti.filter(function(x){return x==="no";}).length;
+  if(no) parti.push(no+(no===1?" minuto":" minuti")+" senza risposta");
+  else if(st.lente) parti.push(st.lente+(st.lente===1?" minuto lento":" minuti lenti"));
+  else parti.push("stabile");
+  return parti.join(" · ");
+}
+var RT=null;
+function apriRete(){ $("rete").classList.add("aperto"); leggiRete(); }
+function chiudiRete(){ $("rete").classList.remove("aperto"); }
+function leggiRete(){ getJSON("/api/rete", function(d){ if(d){ RT=d; disegnaRete(); } }); }
+function eventoRete(e){
+  var c=e.livello==="errore"?"no":(e.livello==="avviso"?"lento":"ok");
+  return '<div class="rr"><span><span class="punto" style="background:'+colPunto(c)+'"></span>'+esc((e.coda?e.nome+" · ":"")+e.testo.charAt(0).toUpperCase()+e.testo.slice(1))+'</span><em>'+esc(giorno(e.t))+'</em></div>';
+}
+function icoPc(tipo){
+  var t=(tipo||"").toLowerCase();
+  if(t.indexOf("iphone")>=0||t.indexOf("ipad")>=0) return '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg>';
+  if(t.indexOf("macbook")>=0||t.indexOf("windows")>=0) return '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="4" y="4" width="16" height="11" rx="1.5"/><path d="M2 19h20"/></svg>';
+  return '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="2" y="3" width="20" height="13" rx="2"/><path d="M8 21h8M12 16v5"/></svg>';
+}
+function miniIcona(coda){
+  var st=(D.stampanti||[]).filter(function(x){return x.coda===coda;})[0];
+  return st&&st.icona?'<img src="/api/icona?coda='+encodeURIComponent(coda)+'" alt="">':ICON_GEN;
+}
+function righeStampanti(lst, conteggio){
+  return lst.map(function(x){ return '<div class="st">'+miniIcona(x.coda)+'<span>'+esc(x.nome)+'</span><em>'+conteggio(x)+'</em></div>'; }).join("");
+}
+function disegnaRete(){
+  if(!RT||!$("rete").classList.contains("aperto")) return;
+  var m=RT.mac||{}, net=RT.internet_ms!=null&&RT.dns, I=RT.internet||{}, Rt=RT.router||{};
+  var onPc=RT.computer.filter(function(c){return c.on;}).length;
+  var stRisp=RT.stampanti.filter(function(x){ return x.storia&&x.storia.adesso!=null; }).length;
+  $("reteSotto").textContent="Controllo ogni "+(RT.ogni>=60?RT.ogni/60+" minuto":RT.ogni+" secondi")+(RT.aggiornato?" · agg. "+fra(RT.aggiornato):"");
+  var stato=!m.collegato?["Non collegato","no"]:(net?["Collegato","ok"]:(RT.internet_ms!=null?["DNS non risponde","lento"]:["Internet giù","lento"]));
+  var h='';
+  /* 1. il riassunto */
+  h+='<div class="sezione"><div class="riassunto">'+
+    '<div><span>Questo Mac</span><b><span class="punto" style="background:'+colPunto(stato[1])+'"></span>'+esc(stato[0])+'</b><em>'+esc(m.via==="Wi-Fi"?"Wi-Fi "+(m.wifi||""):(m.via||"–"))+'</em></div>'+
+    '<div><span>Internet</span><b>'+msTesto(RT.internet_ms)+'</b><em>'+esc(descrStoria(I.minuti?I:null))+'</em></div>'+
+    '<div><span>Router</span><b>'+msTesto(RT.router_ms)+'</b><em>'+esc(m.router||"–")+'</em></div>'+
+    '<div><span>Computer in rete</span><b>'+onPc+' su '+RT.computer.length+'</b><em>che stampano qui o trovati con Bonjour</em></div>'+
+    '<div><span>Stampanti che rispondono</span><b>'+stRisp+' su '+RT.stampanti.length+'</b><em>stampanti di rete</em></div>'+
+  '</div></div>';
+  /* 2. questo Mac: collegamento e stampanti collegate */
+  var tipi={}; (RT.servite||[]).forEach(function(x){ tipi[x.tipo]=(tipi[x.tipo]||0)+1; });
+  h+='<div class="sezione"><h3>Questo Mac<small>'+esc(RT.nome_mac||"")+' · server di stampa</small></h3><div class="duecol">'+
+    '<div class="pr">'+
+      (m.via==="Wi-Fi"?'<div class="rr"><span>Wi-Fi · '+esc(m.wifi||"rete senza nome")+'</span><em>'+(m.rssi!=null?barreSegnale(m.rssi)+m.rssi+' dBm':'–')+'</em><small>'+
+        [m.qualita?"Segnale "+m.qualita:"", m.canale?"canale "+m.canale:"", m.velocita?"velocità "+m.velocita+" Mbit/s":""].filter(Boolean).join(" · ")+'</small></div>'
+       :'<div class="rr"><span>Collegamento</span><em>'+esc(m.via||"–")+'</em></div>')+
+      '<div class="rr"><span>Indirizzo di questo Mac</span><em>'+esc(m.ip||"–")+'</em></div>'+
+      '<div class="rr"><span>Router'+(m.router?' · '+esc(m.router):'')+'</span><em>'+msTesto(RT.router_ms)+'</em>'+spark(Rt.lat,null,"#7A7166")+'</div>'+
+      '<div class="rr"><span>Internet</span><em>'+msTesto(RT.internet_ms)+'</em>'+spark(I.lat,null,"#C8964F")+
+        '<small>Ultimi 30 minuti: '+esc(descrStoria(I.minuti?I:null))+(I.max!=null?' · massimo '+I.max+' ms':'')+'</small></div>'+
+      '<div class="rr"><span>Nomi (DNS)</span><em>'+(RT.dns==null?"–":(RT.dns?"funzionano":"non rispondono"))+'</em></div>'+
+      '<div class="rr"><span>Condivisione stampanti</span><em>'+(RT.condivise?"attiva · "+RT.condivise+(RT.condivise===1?" stampante":" stampanti"):"nessuna stampante condivisa")+'</em></div>'+
+    '</div>'+
+    '<div class="pc"><div class="capo"><span class="icpc">'+icoPc("imac")+'</span><div><b>Stampanti collegate a questo Mac</b><small>'+
+      Object.keys(tipi).map(function(k){ return tipi[k]+" "+k; }).join(" · ")+'</small></div><em class="ok">'+(RT.servite||[]).length+'</em></div>'+
+      '<div class="usa">'+righeStampanti(RT.servite||[], function(x){ return esc(x.tipo)+(x.ip?' · '+esc(x.ip):'')+(x.condivisa?' · condivisa':''); })+'</div></div>'+
+  '</div></div>';
+  /* 3. computer e stampanti che usano */
+  h+='<div class="sezione"><h3>Computer<small>con le stampanti che usano tramite questo Mac (ultimi 30 giorni)</small></h3>'+
+    (RT.computer.length?'<div class="schede-pc">'+RT.computer.map(function(c){
+      var st=c.storia, n=(c.stampanti||[]).length, cond=(c.condivide||[]);
+      var stato=c.on===null||c.on===undefined?'<em>–</em>':(c.on?'<em class="ok">'+c.ms+' ms</em>':'<em class="no">fuori rete</em>');
+      return '<div class="pc'+(c.on===false?' fuori':'')+'"><div class="capo"><span class="icpc">'+icoPc(c.tipo)+'</span><div style="min-width:0"><b>'+esc(c.nome)+'</b><small>'+
+          esc([c.ip||"indirizzo sconosciuto", c.tipo].filter(Boolean).join(" · "))+'</small></div>'+stato+'</div>'+
+        '<div class="usa"><h4>Stampanti che usa<span>'+n+'</span></h4>'+(n?righeStampanti(c.stampanti, function(x){ return x.stampe+(x.stampe===1?' stampa':' stampe'); }):'<div class="piede">Nessuna stampa da questo computer negli ultimi 30 giorni</div>')+'</div>'+
+        (cond.length?'<div class="usa"><h4>Stampanti collegate a questo computer<span>'+cond.length+'</span></h4>'+righeStampanti(cond, function(x){ return "condivisa con questo Mac"; })+'</div>':'')+
+        (st?striscia(st.minuti):'')+
+        '<div class="piede">'+esc([c.on===false&&c.da?"non risponde da "+fra(c.da).replace(" fa",""):"", c.ultima?"ultima stampa "+giorno(c.ultima):"", c.oggi?"oggi "+c.oggi:"", c.noto===false&&!cond.length?"trovato con Bonjour":""].filter(Boolean).join(" · "))+'</div></div>';
+    }).join("")+'</div>':'<div class="vuoto">Ancora nessun computer: compaiono quando mandano una stampa o quando Bonjour li trova in rete.</div>')+'</div>';
+  /* 4. stampanti di rete */
+  h+='<div class="sezione"><h3>Stampanti in rete<small>un trattino al minuto: verde risponde, legno lenta, rosso non risponde</small></h3>'+
+    (RT.stampanti.length?'<div class="tabrete">'+RT.stampanti.map(function(x){
+      var st=x.storia, ms=st?st.adesso:null, c=ms==null?"no":(ms>150?"lento":"ok");
+      return '<div class="voce"><span class="punto" style="background:'+(st?colPunto(c):"var(--line)")+'"></span><span class="nm">'+esc(x.nome)+'</span>'+(st?striscia(st.minuti):'<span></span>')+
+        '<em class="'+(st?(c==="ok"?"":c):"")+'">'+(st?(ms==null?"non risponde":ms+" ms"):"–")+'</em>'+
+        '<span class="dett">'+esc(x.ip)+' · '+esc(x.proto)+' · '+esc(descrStoria(st))+'</span></div>'; }).join("")+'</div>'
+     :'<div class="vuoto">Nessuna stampante di rete: quelle via USB non passano dalla rete.</div>')+'</div>';
+  /* 5. eventi */
+  h+='<div class="sezione"><h3>Eventi di rete</h3><div class="pr">'+(RT.eventi.length?RT.eventi.slice(0,20).map(eventoRete).join(""):'<div class="vuoto">Nessun evento di rete da quando il programma è acceso.</div>')+'</div></div>';
+  if(h===disegnaRete.ultimo) return;
+  disegnaRete.ultimo=h;
+  var sc=$("rete").scrollTop;
+  $("reteCorpo").innerHTML=h;
+  $("rete").scrollTop=sc;
+}
+
+/* ---------- nastro in fondo: tutti gli eventi uno dietro l'altro, scorre senza fermarsi ---------- */
+/* barra in fondo: ferma, gli eventi dal piu' recente verso destra; si riscrive solo se cambiano */
+var NASTRO={firma:""};
+function nastro(ev){
+  var pezzi;
+  if(ev===null) pezzi=['<span class="nuovo t-errore">Il monitor non risponde: è stato chiuso?</span>'];
+  else if(!ev.length) pezzi=['<span>Nessun evento registrato finora</span>'];
+  else pezzi=ev.slice(0,12).map(function(e,i){ return '<span class="'+(i===0?'nuovo':'')+'">'+icoEv(e.livello)+'<span class="ora-ev">'+hhs(e.t)+'</span><span class="t-'+esc(e.livello)+'">'+esc(testoEv(e))+'</span></span>'; });
+  var firma=pezzi.join("");
+  if(firma===NASTRO.firma) return;
+  NASTRO.firma=firma;
+  $("scorre").innerHTML=firma;
+}
+
+/* ---------- pallini in basso a destra: uno per stampante ---------- */
+function fasePallino(s){
+  if(s.raggiungibile===false) return ["spenta","non risponde"];
+  if(s.in_uso) return ["stampa","sta stampando"+(s.lavori_attivi&&s.lavori_attivi[0]?": "+s.lavori_attivi[0].documento:"")];
+  if(s.riscaldamento) return ["prepara","si sta preparando"];
+  if(s.problema) return ["errore",s.errore_testo||"errore"];
+  if(s.stato_codice===5) return ["ferma","ferma o in pausa"];
+  if(s.in_coda) return ["coda",s.in_coda+(s.in_coda===1?" lavoro":" lavori")+" in coda"];
+  if((s.forniture||[]).some(function(f){ return f.basso; })) return ["avviso","pronta, forniture in esaurimento"];
+  if(inattiva(s)) return ["inattiva","inattiva"];
+  return ["pronta","pronta"];
+}
+function disegnaPallini(d){
+  var box=$("pallini"), visti={};
+  (d.stampanti||[]).forEach(function(s, i){
+    var f=fasePallino(s), p=box.querySelector('i[data-coda="'+s.coda.replace(/"/g,'')+'"]');
+    if(!p){ p=document.createElement("i"); p.setAttribute("data-coda", s.coda); p.setAttribute("tabindex","0"); p.setAttribute("role","button"); }
+    if(box.children[i]!==p) box.insertBefore(p, box.children[i]||null);
+    if(p.className!==f[0]) p.className=f[0];
+    var tit=s.nome+": "+f[1];
+    if(p.title!==tit){ p.title=tit; p.setAttribute("aria-label", tit); }
+    visti[s.coda]=1;
+  });
+  Array.prototype.slice.call(box.children).forEach(function(p){ if(!visti[p.getAttribute("data-coda")]) box.removeChild(p); });
+}
+
+/* ---------- eventi ---------- */
+function icoEv(l){ return '<span class="lv '+esc(l)+'">'+ico(l==="errore"||l==="avviso"?I_ERR:(l==="stampa"?I_PRINT:(l==="ok"?I_OK:I_INFO)),13)+'</span>'; }
+function testoEv(e){ return (e.nome?e.nome+" · ":"")+e.testo; }
+function disegnaEventi(){
+  var E=D.eventi||[];
+  if(!E.length){ nastro([]); $("logLista").innerHTML=""; return; }
+  var u=E[0];
+  nastro(E.slice(0,40));
+  $("logLista").innerHTML=E.map(function(e){ return '<div>'+icoEv(e.livello)+'<span class="ora-ev" style="min-width:8.5em">'+giorno(e.t)+':'+due(new Date(e.t*1000).getSeconds())+'</span><span class="t-'+esc(e.livello)+'">'+esc(testoEv(e))+'</span></div>'; }).join("");
+}
+
+/* ---------- registro ---------- */
+var schedaReg="remoti", attesaAdmin=false;
+function giorno0(){ var d=new Date(); d.setHours(0,0,0,0); return d.getTime()/1000; }
+function disegnaRegistro(){
+  if(!$("registro").classList.contains("aperto")) return;
+  var pv="";
+  if(schedaReg==="remoti"){
+    if(D.nomi_visibili===false) pv='<div class="nota"><p>macOS nasconde nome del documento, utente e computer delle stampe che arrivano dagli altri Mac. Per vederle serve una piccola modifica alla configurazione di stampa, che si può annullare quando vuoi. Il Mac chiederà la password da amministratore.</p><button id="sblocca">Mostra nomi e computer</button></div>';
+    else if(D.nomi_visibili===true) pv='<div class="filtro" style="margin-bottom:10px;font-size:12.5px;color:var(--ink3)">Nomi e computer visibili. <button class="link" id="ripristina">Torna a nasconderli</button></div>';
+    if(D.condivise && !D.condivise.length) pv+='<div class="avvisi">Nessuna stampante risulta condivisa: gli altri Mac non possono stampare tramite questo. Controlla Preferenze di Sistema › Condivisione › Condivisione stampanti.</div>';
+  }
+  if(!attesaAdmin){ $("privacy").innerHTML=pv;
+    var b=$("sblocca"); if(b) b.onclick=function(){ azioneAdmin("/api/sblocca", b); };
+    var r=$("ripristina"); if(r) r.onclick=function(){ azioneAdmin("/api/ripristina", r); }; }
+  var giorni=+$("periodo").value, da=giorni?giorno0()-(giorni-1)*86400:0, lista=[], per={}, ordine=[], i, j;
+  var fonte=schedaReg==="remoti"?(D.lavori_remoti||[]):(D.lavori_mac||[]);
+  for(i=0;i<fonte.length;i++){ j=fonte[i]; if((j.creato||0)<da) continue; lista.push(j);
+    var c=schedaReg==="remoti"?(j.computer||"computer nascosto"):(j.utente||"questo Mac");
+    if(!per[c]){ per[c]={n:0,p:0}; ordine.push(c); } per[c].n++; per[c].p+=(j.pagine||0); }
+  ordine.sort(function(a,b){ return per[b].n-per[a].n; });
+  $("riepilogo").innerHTML=ordine.map(function(c){ var x=per[c]; return '<span><b>'+esc(c)+'</b> · '+x.n+(x.n===1?' stampa':' stampe')+(x.p?', '+x.p+(x.p===1?' pagina':' pagine'):'')+'</span>'; }).join("");
+  if(!lista.length){ $("regTabella").innerHTML='<div class="vuoto" style="padding:16px">Nessuna stampa in questo periodo.</div>'; return; }
+  var nomi={}; D.stampanti.forEach(function(s){ nomi[s.coda]=s.nome; });
+  $("regTabella").innerHTML='<table><thead><tr><th>ID</th>'+(schedaReg==="remoti"?'<th>Computer</th>':'')+'<th>Utente</th><th>Documento</th><th>Stampante</th><th>Passata da</th><th>Stato</th><th class="n">Pagine</th><th>Inviato</th><th>Finito</th></tr></thead><tbody>'+
+    lista.slice(0,600).map(function(j){ return '<tr><td class="mono">#'+esc(j.id)+'</td>'+(schedaReg==="remoti"?'<td>'+(j.computer?esc(j.computer):'<span style="color:var(--ink3)">nascosto</span>')+'</td>':'')+
+      '<td>'+esc(j.utente)+'</td><td>'+(j.documento==="(senza nome)"?'<span style="color:var(--ink3)">nascosto</span>':esc(j.documento))+'</td><td>'+esc(nomi[j.coda]||j.coda)+'</td>'+
+      '<td>'+(j.via==="diretta"?"stampante (Wi-Fi)":"questo Mac")+'</td><td><span class="st st'+j.stato_codice+'">'+esc(j.stato)+'</span></td>'+
+      '<td class="n mono">'+esc(j.pagine||"")+'</td><td class="mono">'+giorno(j.creato)+'</td><td class="mono">'+giorno(j.finito)+'</td></tr>'; }).join("")+'</tbody></table>';
+}
+function azioneAdmin(url, b){
+  b.disabled=true; b.textContent="Attendi la richiesta della password…"; attesaAdmin=true; $("esito").textContent="";
+  getJSON(url,function(r){ attesaAdmin=false; r=r||{};
+    if(!r.ok) $("esito").textContent=(r.messaggio&&r.messaggio.indexOf("-128")<0)?"Non è andata: "+r.messaggio:"Operazione annullata.";
+    setTimeout(leggi,2500); });
+}
+
+/* ---------- scheda della stampante ---------- */
+var aperta=null, schedaDet="stampe", SD=null, CAR=null;
+function apriDettaglio(coda, scheda){
+  aperta=coda; SD=null; schedaDet=scheda||"stampe";
+  Array.prototype.forEach.call(document.querySelectorAll("#schedeDet button"),function(x){ x.classList.toggle("on",x.getAttribute("data-t")===schedaDet); });
+  $("det").classList.add("aperto"); $("dLista").innerHTML=""; leggiDettaglio(); }
+function chiudiDettaglio(){ aperta=null; $("det").classList.remove("aperto"); }
+function leggiDettaglio(){ if(!aperta) return; getJSON("/api/stampante?coda="+encodeURIComponent(aperta), function(d){ if(d&&aperta===d.stampante.coda){ SD=d; disegnaDettaglio(); } }); }
+function disegnaDettaglio(){
+  if(!aperta||!SD) return;
+  var s=SD.stampante, ink=inchiostri(s);
+  $("dNome").innerHTML=(s.problema?'<span class="allarme" style="display:inline-flex;margin-right:8px">'+ICON_ALL+'</span>':'')+esc(s.nome);
+  $("dMod").textContent=[s.modello,s.luogo].filter(Boolean).join(" · ");
+  $("dStato").innerHTML=chip(s).replace('class="chip','style="margin-left:0" class="chip');
+  $("dCart").innerHTML=ink.length?'<div class="cart grande">'+ink.map(tubo).join("")+'</div>':'<div class="vuoto">La stampante non comunica i livelli.</div>';
+  var altre=s.forniture.filter(function(f){return f.gruppo!=="inchiostro";}).map(function(f){
+      var nota=f.gruppo==="recupero"?"si sostituisce quando è piena":"durata residua"+(f.percentuale==null?" non comunicata":"");
+      return [f.nome, percTesto(f), f.percentuale==null?0:f.percentuale, nota, f.gruppo==="recupero"&&f.percentuale>=85];
+    }).concat((s.vassoi||[]).map(function(v){
+      var p=v.percentuale, pres=v.nota==="carta presente";
+      return [v.nome+(v.carta?" · "+v.carta:""), percTesto(v), p==null?(pres?100:0):p, pres?"carta presente, livello non comunicato":(p===0?"vuoto":(p==null?"livello non comunicato":"circa "+p+"% della capienza")), p===0];
+    }));
+  $("dAltre").innerHTML=(altre.length?altre.map(function(a){
+      return '<div class="fd"><span'+(a[4]?' style="color:var(--err)"':'')+'>'+esc(a[0])+'</span><span class="mono">'+esc(a[1])+'</span>'+
+        '<span class="b"><i style="width:'+a[2]+'%;background:'+(a[4]?'var(--err)':'var(--ink3)')+'"></i></span><small>'+esc(a[3])+'</small></div>'; }).join(""):'<div class="vuoto">Nessun altro dato comunicato.</div>')+
+    (s.problema&&s.errore_testo?'<div class="avv" style="margin-top:8px">'+ico(I_ERR,16)+esc(s.errore_testo)+'</div>':'');
+  $("dInfo").innerHTML=SD.info.map(function(r){ var v=typeof r[1]==="number"?num(r[1]):r[1]; return '<dt>'+esc(r[0])+'</dt><dd title="'+esc(v)+'">'+esc(v)+'</dd>'; }).join("");
+  // numeri e grafico dalle stampe registrate
+  var L=SD.stampe, oggi=giorno0(), pagOggi=0, pag7=0, n7=0, pagPrima=0, nPrima=0, persone={}, giorni=[], g;
+  for(g=0;g<14;g++) giorni.push(0);
+  L.forEach(function(j){ if(j.stato_codice!==9||!j.t) return;
+    var dd=Math.floor((oggi+86400-j.t)/86400), p=j.pag||0;
+    if(dd>=0&&dd<14) giorni[13-dd]+=p;
+    if(j.t>=oggi) pagOggi+=p;
+    if(dd<7){ pag7+=p; n7++; persone[j.pc||"?"]=(persone[j.pc||"?"]||0)+1; } else if(dd<14){ pagPrima+=p; nPrima++; } });
+  var top=Object.keys(persone).sort(function(a,b){return persone[b]-persone[a];})[0];
+  function delta(a,b){ if(!b) return "nessun dato per i 7 giorni prima"; var d=Math.round(100*(a-b)/b); return (d>=0?"+":"")+d+"% rispetto ai 7 giorni prima"; }
+  $("dCifre").innerHTML=[["Pagine oggi",num(pagOggi),"media "+Math.round(pag7/7)+" al giorno"],["Pagine ultimi 7 giorni",num(pag7),delta(pag7,pagPrima)],
+    ["Stampe ultimi 7 giorni",num(n7),delta(n7,nPrima)],["Usata di più da",top||"nessuno",top?persone[top]+" stampe in 7 giorni":"nessuna stampa registrata"]].map(function(c){
+    return '<div><span>'+c[0]+'</span><b title="'+esc(c[1])+'">'+esc(c[1])+'</b><em>'+esc(c[2])+'</em></div>'; }).join("");
+  var mx=Math.max.apply(null,giorni.concat([1]));
+  $("dAsse").innerHTML=[mx,Math.round(mx/2),0].map(function(v){ return '<span>'+v+'</span>'; }).join("");
+  $("dGraf").innerHTML=giorni.map(function(v,i){ var d=new Date((oggi-(13-i)*86400)*1000);
+    return '<div'+(i===13?' class="oggi"':'')+' title="'+v+' pagine il '+d.getDate()+'/'+(d.getMonth()+1)+'"><i style="height:'+Math.round(80*v/mx)+'%"></i><span>'+d.getDate()+'</span></div>'; }).join("");
+  var scroll=$("dLista").scrollTop;
+  if(schedaDet==="coda"){
+    var C=SD.coda||[], Rr=SD.recenti||[];
+    function chiDi(j){ return j.remoto?(j.computer||"nascosto"):(j.via==="diretta"?(j.computer||"–"):"questo Mac"); }
+    function pag(j){ return j.pagine_totali?(j.pagine||0)+"/"+j.pagine_totali:(j.pagine||""); }
+    function dim(j){ return j.kb?(j.kb<1024?j.kb+" KB":(j.kb/1024).toFixed(1).replace(".",",")+" MB"):""; }
+    $("dLista").innerHTML='<div style="display:flex;align-items:center;margin-bottom:10px"><span style="color:var(--ink3);font-size:12.5px;margin-right:auto">'+
+        (C.length?C.length+(C.length===1?" lavoro":" lavori")+" nella coda, aggiornata ogni "+(IMP.freq||2)+" secondi":"La coda è vuota")+'</span>'+
+        '<button id="bCodaMac">Apri la coda di macOS</button></div>'+
+      (C.length?'<table><thead><tr><th class="n">Pos.</th><th>ID</th><th>Documento</th><th>Utente</th><th>Computer</th><th>Passata da</th><th>Stato</th><th class="n">Pagine</th><th class="n">Dimensione</th><th>Inviato</th></tr></thead><tbody>'+
+        C.map(function(j,i){ return '<tr><td class="n mono">'+(i+1)+'</td><td class="mono">#'+esc(j.id)+'</td><td>'+(j.documento==="(senza nome)"?'<span style="color:var(--ink3)">nascosto</span>':esc(j.documento))+'</td><td>'+esc(j.utente)+'</td><td>'+esc(chiDi(j))+'</td><td>'+esc(j.via_testo||"")+'</td>'+
+          '<td><span class="st st'+j.stato_codice+'">'+esc(j.stato)+'</span>'+(j.motivi&&j.motivi.length?'<div style="color:var(--ink3);font-size:12px">'+esc(j.motivi.join(", "))+'</div>':'')+
+          (j.ppm?'<div class="mono" style="color:var(--ink3);font-size:11.5px">'+String(j.ppm).replace(".",",")+' pag/min'+(j.eta!=null?' · fine tra '+(j.eta<1?'<1':Math.ceil(j.eta))+' min':'')+'</div>':'')+'</td>'+
+          '<td class="n mono">'+esc(pag(j))+'</td><td class="n mono">'+esc(dim(j))+'</td><td class="mono">'+giorno(j.creato)+'</td></tr>'; }).join("")+'</tbody></table>'
+        :'<div class="vuoto" style="margin-bottom:12px">Nessun lavoro in attesa o in stampa su questa stampante.</div>')+
+      (Rr.length?'<h4 style="font-size:12px;font-weight:600;color:var(--ink2);margin:18px 0 6px">Appena completate</h4>'+Rr.map(function(j){
+          return '<div class="ev"><span class="ora-ev">'+hh(j.finito)+'</span><span><span class="st st'+j.stato_codice+'">'+esc(j.stato)+'</span> · '+esc(j.documento)+(j.utente?' · '+esc(j.utente):'')+(j.pagine?' · '+j.pagine+' pag.':'')+'</span></div>'; }).join(""):'');
+    var bm=$("bCodaMac"); if(bm) bm.onclick=function(){ get("/api/coda_mac?coda="+encodeURIComponent(aperta)); };
+  } else if(schedaDet==="rete"){
+    var RS=SD.rete;
+    if(!RS){ $("dLista").innerHTML='<div class="vuoto">Questa stampante non passa dalla rete (USB o coda locale): non c\'è niente da misurare.</div>'; }
+    else {
+      var st=RS.storia, ms=st?st.adesso:null;
+      var cifreR=[["Risposta adesso",ms==null?(st?"nessuna":"–"):ms+" ms",ms==null?(st?"non risponde":"prima misura in corso"):(ms>150?"lenta":(ms>40?"un po' lenta":"buona"))],
+        ["Media 30 minuti",st&&st.media!=null?st.media+" ms":"–",st&&st.min!=null?"min "+st.min+" · max "+st.max:"servono un paio di minuti"],
+        ["Risposte perse",st?st.perdita+"%":"–","ultimi 30 minuti"],
+        ["Raggiungibile",st&&st.disponibile!=null?st.disponibile+"%":"–",st&&st.lente?"ultime 24 ore, "+st.lente+(st.lente===1?" minuto lento":" minuti lenti"):"ultime 24 ore"]];
+      $("dLista").innerHTML='<div class="cifre" style="margin-bottom:16px">'+cifreR.map(function(c){
+          return '<div><span>'+c[0]+'</span><b>'+esc(c[1])+'</b><em>'+esc(c[2])+'</em></div>'; }).join("")+'</div>'+
+        '<div class="interni"><div><h4>Risposta negli ultimi 30 minuti</h4>'+(st?spark(st.lat,null,"#C8964F",60):'')+
+          '<h4 style="margin-top:14px">Un trattino al minuto</h4>'+(st?striscia(st.minuti):'<div class="vuoto">Nessuna misura ancora.</div>')+
+          '<h4 style="margin-top:14px">Ultime 24 ore, un trattino all\'ora</h4>'+(st?striscia(st.ore,"ultime 24 ore, un trattino all'ora"):'')+'</div>'+
+        '<div><h4>Collegamento</h4><dl class="kv">'+kv([["Indirizzo IP",RS.ip||"–"],["Indirizzo MAC",RS.mac||"–"],["Nome in rete",RS.host||"–"],["Collegata via",RS.via||"–"],
+          ["Protocollo",RS.proto||"–"],["Controllata ogni",RS.ogni+" secondi"]])+'</dl></div>'+
+        '<div><h4>Eventi di rete</h4>'+(RS.eventi.length?RS.eventi.map(function(e){
+            var c=e.livello==="errore"?"no":(e.livello==="avviso"?"lento":"ok");
+            return '<div class="ev"><span class="punto" style="margin-right:8px;background:'+colPunto(c)+'"></span><span class="ora-ev">'+giorno(e.t)+'</span><span>'+esc(e.testo.charAt(0).toUpperCase()+e.testo.slice(1))+'</span></div>'; }).join("")
+          :'<div class="vuoto">Nessun problema di rete registrato.</div>')+'</div></div>';
+    }
+  } else if(schedaDet==="car"){
+    if(!CAR||CAR.coda!==aperta){
+      $("dLista").innerHTML='<div class="vuoto">Leggo le caratteristiche…</div>';
+      var cc=aperta; getJSON("/api/caratteristiche?coda="+encodeURIComponent(cc), function(d){ if(d&&aperta===cc){ CAR={coda:cc, righe:d}; if(schedaDet==="car") disegnaDettaglio(); } });
+    } else {
+      var note=CAR.righe.filter(function(r){return r.etichetta;}), altre=CAR.righe.filter(function(r){return !r.etichetta;});
+      var riga=function(r){ return '<tr><td class="e">'+esc(r.etichetta||r.chiave)+'</td><td class="v">'+esc(r.valore)+'</td><td class="k">'+esc(r.etichetta?r.chiave:"")+(r.fonte==="Stampante"?' · dalla stampante':'')+'</td></tr>'; };
+      $("dLista").innerHTML='<p class="nota-piccola" style="margin:0 0 12px">Tutto quello che il Mac e la stampante dichiarano. Per cambiare le impostazioni usa “Opzioni e forniture” in alto.</p>'+
+        '<table class="tabella tabcar"><thead><tr><th>Caratteristica</th><th>Valore</th><th>Nome tecnico</th></tr></thead><tbody>'+
+        note.map(riga).join("")+'</tbody></table>'+
+        (altre.length?'<h4 style="margin:20px 0 8px">Altri dati tecnici ('+altre.length+')</h4><table class="tabella tabcar"><tbody>'+altre.map(riga).join("")+'</tbody></table>':'');
+    }
+  } else if(schedaDet==="stampe"){
+    $("dLista").innerHTML=L.length?'<table><thead><tr><th>ID</th><th>Inviata</th><th>Documento</th><th>Utente</th><th>Computer</th><th>Passata da</th><th class="n">Durata</th><th>Stato</th><th class="n">Pagine</th></tr></thead><tbody>'+
+      L.map(function(j){ var du=j.durata; return '<tr><td class="mono">#'+esc(j.id)+'</td><td class="mono">'+giorno(j.t)+'</td><td>'+esc(j.doc)+'</td><td>'+esc(j.utente)+'</td><td>'+esc(j.pc)+'</td><td>'+esc(j.via)+'</td>'+
+        '<td class="n mono">'+(du?(du<60?du+" s":Math.floor(du/60)+" min "+(du%60)+" s"):"")+'</td><td><span class="st st'+j.stato_codice+'">'+esc(j.stato)+'</span></td><td class="n mono">'+esc(j.pag||"")+'</td></tr>'; }).join("")+'</tbody></table>'
+      :'<div class="vuoto">Nessuna stampa registrata per questa stampante. Il registro si riempie da quando il programma è acceso.</div>';
+  } else if(schedaDet==="eventi"){
+    $("dLista").innerHTML=SD.eventi.length?SD.eventi.map(function(e){ return '<div class="ev">'+icoEv(e.livello)+'<span class="ora-ev">'+giorno(e.t)+'</span><span class="t-'+esc(e.livello)+'">'+esc(e.testo.charAt(0).toUpperCase()+e.testo.slice(1))+'</span></div>'; }).join("")
+      :'<div class="vuoto">Nessun evento registrato per questa stampante.</div>';
+  } else {
+    var X=SD.dentro;
+    $("dLista").innerHTML='<div class="interni">'+
+      '<div><h4>Cosa sta facendo</h4><div class="schermo">'+esc(X.display||"nessun messaggio sul display")+'</div>'+
+        '<dl class="kv">'+kv([["Fase",X.fase||"–"],["Temperatura",X.temperatura],["Accesa da",X.acceso],["Numero di serie",X.serie]])+'</dl></div>'+
+      '<div><h4>Contatori</h4>'+(X.contatori.length?'<dl class="kv">'+kv(X.contatori)+'</dl>':'<div class="vuoto">La stampante non comunica contatori.</div>')+'</div>'+
+      '<div><h4>Sportelli, vassoi e carta</h4>'+(X.parti.length?'<dl class="kv">'+kv(X.parti)+'</dl>':'<div class="vuoto">Non comunicati.</div>')+
+        '<h4 style="margin-top:16px">Avvisi registrati dalla stampante</h4>'+(X.avvisi.length?X.avvisi.map(function(a){
+          return '<div class="ev"><span class="ora-ev" style="min-width:6.5em">'+(a.t?giorno(a.t):(a.gravita||""))+'</span><span>'+esc(a.testo)+(a.codice!=null?' <span class="mono" style="color:var(--ink3)">('+esc(a.codice)+')</span>':'')+'</span></div>'; }).join("")
+          :'<div class="vuoto">Nessun avviso attivo.</div>')+'</div>'+
+      '</div><p class="nota-piccola">Letti dalla stampante '+(X.snmp?'via IPP e SNMP':'via IPP')+'. Ogni modello comunica una parte diversa di queste informazioni.</p>';
+  }
+  $("dLista").scrollTop=scroll;
+}
+
+function kv(r){ return r.map(function(x){ return '<dt>'+esc(x[0])+'</dt><dd>'+esc(typeof x[1]==="number"?num(x[1]):x[1])+'</dd>'; }).join(""); }
+
+/* ---------- disegno generale ---------- */
+var giaEsci=false;
+function disegna(d){
+  D=d; IMP=d.imp||IMP; inFinestra=!!d.finestra; applicaFont();
+  REMOTO=!!d.remoto; document.body.classList.toggle("remoto",REMOTO);
+  if(d.agg){ AGG=d.agg; if($("imp").classList.contains("aperto")&&!d.agg.fase) disegnaAgg(); }
+  if(!giaEsci){ $("bEsci").style.display=inFinestra?"none":""; giaEsci=true; }
+  disegnaSistema();
+  if(d.in_corso) return;
+  var g=$("griglia"), focus=document.activeElement&&document.activeElement.getAttribute?document.activeElement.getAttribute("data-coda"):null;
+  if(!d.stampanti.length) g.innerHTML='<div class="vuoto" style="padding:40px">Nessuna stampante trovata. Controlla Preferenze di Sistema › Stampanti e scanner.</div>';
+  else aggiornaGriglia(g, d.stampanti.map(box).join(""));
+  adatta();
+  if(focus){ var f=g.querySelector('[data-coda="'+focus.replace(/"/g,'')+'"]'); if(f) f.focus(); }
+  disegnaColonna();
+  disegnaPallini(d);
+  disegnaEventi();
+  disegnaRegistro();
+  aggiornaImp();
+  controllaNuoveStampe(d);
+}
+
+/* i riquadri restano sempre al loro posto (ordine per nome); barre e cartucce ripartono dal valore di prima */
+/* aggiornamento senza ridisegnare tutto: ogni riquadro resta lo stesso elemento e cambiano solo le parti diverse.
+   Cosi' le icone non si ricaricano (niente sfarfallio) e i triangoli lampeggiano tutti a tempo. */
+function sostituisci(vecchio, nuovo){ var c=nuovo.cloneNode(true); c.__h=nuovo.__h; vecchio.parentNode.replaceChild(c, vecchio); }
+function allinea(vecchio, nuovo){
+  for(var i=0;i<nuovo.children.length;i++){
+    var nc=nuovo.children[i], vc=vecchio.children[i];
+    nc.__h=nc.outerHTML;
+    if(!vc){ var c=nc.cloneNode(true); c.__h=nc.__h; vecchio.appendChild(c); continue; }
+    if(vc.__h===nc.__h) continue;
+    if(vc.className==="tt"&&nc.className==="tt"){ vc.__h=nc.__h; allinea(vc, nc); continue; }
+    if(vc.classList&&vc.classList.contains("icst")&&vc.getAttribute("data-k")===nc.getAttribute("data-k")){ vc.__h=nc.__h; continue; }
+    sostituisci(vc, nc);
+  }
+  while(vecchio.children.length>nuovo.children.length) vecchio.removeChild(vecchio.lastElementChild);
+}
+function aggiornaGriglia(g, html){
+  var tmp=document.createElement("div"); tmp.innerHTML=html;
+  var esistenti={}, i;
+  Array.prototype.forEach.call(g.children,function(b){ if(b.getAttribute&&b.getAttribute("data-coda")!=null) esistenti[b.getAttribute("data-coda")]=b; });
+  var ordine=[];
+  Array.prototype.slice.call(tmp.children).forEach(function(n){
+    var k=n.getAttribute("data-coda"), v=esistenti[k];
+    if(!v){ ordine.push(n); return; }
+    delete esistenti[k];
+    var tieni=["compatto","orizz","minimo"].filter(function(c){ return v.classList.contains(c); });
+    if(v.className.split(" ").filter(function(c){ return tieni.indexOf(c)<0; }).join(" ")!==n.className){ v.className=n.className; tieni.forEach(function(c){ v.classList.add(c); }); }
+    allinea(v, n);
+    ordine.push(v);
+  });
+  Object.keys(esistenti).forEach(function(k){ g.removeChild(esistenti[k]); });
+  Array.prototype.forEach.call(g.querySelectorAll(":scope > :not(.box)"),function(x){ g.removeChild(x); });
+  for(i=0;i<ordine.length;i++){ if(g.children[i]!==ordine[i]) g.insertBefore(ordine[i], g.children[i]||null); }
+}
+function riparti(el, prop, da){
+  var a=el.style[prop]; if(!da||da===a) return;
+  el.style.transition="none"; el.style[prop]=da; void el.offsetWidth; el.style.transition=""; el.style[prop]=a;
+}
+function muovi(g, prima, barre, tubi){
+  Array.prototype.forEach.call(g.querySelectorAll(".box"),function(b){
+    var k=b.getAttribute("data-coda"), r0=prima[k], bi=b.querySelector(".ora .av .b i");
+    if(bi && !bi.classList.contains("indet")) riparti(bi,"width",barre[k]);
+    var t=b.querySelectorAll(".tubo i"), vecchi=tubi[k]||[];
+    for(var i=0;i<t.length&&i<vecchi.length;i++) riparti(t[i],"height",vecchi[i]);
+  });
+}
+
+/* evidenzia per un attimo il riquadro di una stampa appena partita */
+var visti=null;
+function controllaNuoveStampe(d){
+  var ora={}, nuove=[];
+  d.stampanti.forEach(function(s){ s.lavori_attivi.forEach(function(j){ var k=s.coda+"|"+j.id; ora[k]=1; if(visti&&!visti[k]) nuove.push(s.coda); }); });
+  visti=ora;
+  nuove.forEach(function(c){ var b=document.querySelector('.box[data-coda="'+c.replace(/"/g,'')+'"]'); if(b){ b.classList.add("nuova"); setTimeout(function(){ b.classList.remove("nuova"); },1800); } });
+  if(nuove.length && $("salva").classList.contains("on")) nascondiSalva();
+}
+
+var errori=0, tLeggi=null;
+/* la finestra del programma avvisa quando e' nascosta o coperta dall'orologio */
+var VISIBILE=true;
+window.visibile=function(v){
+  var prima=VISIBILE; VISIBILE=!!v;
+  document.body.classList.toggle("ferma", !VISIBILE);
+  if(VISIBILE&&!prima) leggi();
+};
+document.addEventListener("visibilitychange", function(){ window.visibile(!document.hidden); });
+function leggi(){
+  clearTimeout(tLeggi);
+  get("/api/stato", function(t){
+    if(t===null){ errori++; if(errori>2) nastro(null); }
+    else { errori=0; try{ disegna(JSON.parse(t)); }catch(e){ if(window.console) console.log(e); } }
+    tLeggi=setTimeout(leggi, (VISIBILE?Math.max(3,(IMP.freq||3)):20)*1000);
+  });
+  if(aperta) leggiDettaglio();
+  if($("rete").classList.contains("aperto")) leggiRete();
+}
+setInterval(function(){ if($("rete").classList.contains("aperto")&&RT) $("reteSotto").textContent=$("reteSotto").textContent.replace(/agg\. .*$/,"agg. "+fra(RT.aggiornato)); }, 1000);
+setInterval(function(){ if(!VISIBILE) return; var el=document.querySelectorAll("[data-agg]"); for(var i=0;i<el.length;i++){ var t=+el[i].getAttribute("data-agg"); el[i].textContent="agg. "+fra(t); } }, 1000);
+
+/* ---------- accesso dalla rete, aggiornamenti ---------- */
+var REMOTO=false, ACC=null, AGG=null;
+document.addEventListener("click", function(e){
+  var t=e.target;
+  while(t&&t!==document&&!(t.getAttribute&&(t.getAttribute("data-esterno")!=null||t.getAttribute("data-acc")!=null||t.getAttribute("data-agg")!=null))) t=t.parentNode;
+  if(!t||t===document) return;
+  var a;
+  if(t.getAttribute("data-esterno")!=null){ if(inFinestra){ e.preventDefault(); get("/api/apri?u="+encodeURIComponent(t.getAttribute("href"))); } return; }
+  if((a=t.getAttribute("data-acc"))!=null){
+    e.preventDefault();
+    var q="/api/accessi?azione="+a;
+    if(a==="togli") q+="&ip="+encodeURIComponent(t.getAttribute("data-ip"));
+    if(a==="aggiungi") q+="&ip="+encodeURIComponent(($("nuovoIp").value||"").trim())+"&nome="+encodeURIComponent($("nuovoNome").value||"");
+    getJSON(q, function(d){ if(d){ ACC=d; disegnaAcc(); } });
+    return;
+  }
+  if((a=t.getAttribute("data-agg"))!=null){
+    e.preventDefault();
+    getJSON("/api/aggiornamento?azione="+a, function(d){ if(d){ AGG=d; disegnaAgg(); } });
+  }
+});
+function caricaImpExtra(){ getJSON("/api/accessi", function(d){ if(d){ ACC=d; disegnaAcc(); } }); getJSON("/api/aggiornamento", function(d){ if(d){ AGG=d; disegnaAgg(); } }); }
+function disegnaAcc(){
+  var a=ACC, h;
+  if(!a) return;
+  h='<p style="margin:0 0 8px">Altri computer della rete possono aprire il monitor dal browser, in sola lettura. Entrano solo gli indirizzi IP che aggiungi qui.</p><label style="display:flex;align-items:center"><span style="margin-right:auto">Apri il monitor ai computer autorizzati</span><input type="checkbox" class="int" id="oAccesso"'+(a.attivo?' checked':'')+'></label>';
+  {
+    if(a.attivo) h+=a.errore?'<p style="color:var(--err);margin:8px 0 0">Non riesco ad aprire la porta 47632: '+esc(a.errore)+'</p>':
+      (a.indirizzo?'<p style="margin:8px 0 4px">Dagli altri computer apri nel browser:</p><div class="indirizzo-rete">'+esc(a.indirizzo)+'</div>':'');
+    h+='<p style="margin:10px 0 0">Computer autorizzati: '+a.elenco.length+'</p>'+
+      a.elenco.map(function(x){ return '<div class="ip-riga"><span class="mono">'+esc(x.ip)+'</span><em>'+esc(x.nome)+'</em><button data-acc="togli" data-ip="'+esc(x.ip)+'" style="margin-left:8px">Togli</button></div>'; }).join("")+
+      (a.elenco.length<a.posti?'<div class="ip-nuovo"><input id="nuovoIp" placeholder="192.168.1.20" aria-label="Indirizzo IP" inputmode="decimal"><input id="nuovoNome" placeholder="Nome" aria-label="Nome del computer"><button data-acc="aggiungi">Aggiungi</button></div>'+
+        '<p style="margin:6px 0 0;color:var(--ink3);font-size:13.5px">Dai a ogni computer un IP fisso dal router, altrimenti può cambiare.</p>':'');
+  }
+  $("accBox").innerHTML=h;
+  var c=$("oAccesso"); if(c) c.onchange=function(){ getJSON("/api/accessi?azione=attiva&valore="+(c.checked?1:0), function(d){ if(d){ ACC=d; disegnaAcc(); } }); };
+}
+function disegnaAgg(){
+  var g=AGG, h;
+  if(!g) return;
+  $("infoVer").textContent=g.attuale?"versione "+g.attuale:"";
+  if(g.fase) h='<b>'+esc(g.fase.charAt(0).toUpperCase()+g.fase.slice(1))+'…</b>';
+  else if(g.disponibile) h='<b>È disponibile la versione '+esc(g.nuova)+'</b>'+(g.data?' del '+esc(g.data.split("-").reverse().join("/")):'')+
+      (g.installabile?'<div class="azioni" style="margin-top:8px"><button class="primo" data-agg="installa">Installa e riavvia</button><button data-agg="pagina">Cosa cambia</button></div>':
+        '<div class="azioni" style="margin-top:8px"><button data-agg="pagina">Scarica da GitHub</button></div>');
+  else h='Versione '+esc(g.attuale)+(g.controllato?(g.esito==="ok"?', è la più recente.':(g.esito==="offline"?', GitHub non risponde.':'.')):'.')+
+      '<div class="azioni" style="margin-top:8px"><button data-agg="controlla">Controlla ora</button></div>';
+  if(g.esito&&g.esito.indexOf("errore")===0) h+='<p style="color:var(--err);margin:6px 0 0">Aggiornamento non installato: '+esc(g.esito.slice(8))+'</p>';
+  $("aggBox").innerHTML=h;
+  if(g.fase&&$("imp").classList.contains("aperto")) setTimeout(function(){ getJSON("/api/aggiornamento", function(d){ if(d){ AGG=d; disegnaAgg(); } }); },2000);
+}
+/* ---------- caratteri ---------- */
+var FONT={figtree:'"Figtree",-apple-system,"Helvetica Neue",Arial,sans-serif',sistema:'-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif',
+  helvetica:'"Helvetica Neue",Helvetica,Arial,sans-serif',avenir:'"Avenir Next",Avenir,"Helvetica Neue",sans-serif',gill:'"Gill Sans","Gill Sans MT","Helvetica Neue",sans-serif',
+  verdana:'Verdana,Geneva,sans-serif',georgia:'Georgia,"Times New Roman",serif'};
+var FONTNUM={fira:'"Fira Code",Menlo,monospace',menlo:'Menlo,Monaco,monospace',courier:'"Courier New",Courier,monospace'};
+var fontAttivi="";
+function famiglie(t,n){ var a=FONT[t]||FONT.figtree; return [a, n==="testo"?a:(FONTNUM[n]||FONTNUM.fira)]; }
+function applicaFont(){
+  var f=famiglie(IMP.font,IMP.font_num), firma=f.join("|");
+  if(firma===fontAttivi) return; fontAttivi=firma;
+  var r=document.documentElement.style; r.setProperty("--testo",f[0]); r.setProperty("--mono",f[1]);
+  setTimeout(function(){ try{ adatta(true); }catch(e){} },80);
+}
+function provaFont(){
+  var f=famiglie($("oFont").value,$("oFontNum").value), el=$("provaFont");
+  el.style.fontFamily=f[0];
+  el.innerHTML='Epson ET-8550, Ciano <span style="font-family:'+f[1].replace(/"/g,"'")+'">42% · 12 pagine · 23:18</span>';
+}
+/* ---------- impostazioni ---------- */
+function aggiornaImp(){
+  if($("imp").classList.contains("aperto")) return;
+  $("oSveglia").checked=!!IMP.sveglia;
+  $("oSsMac").checked=IMP.ss_mac!==false; $("oSveglio").checked=IMP.sveglio!==false; $("oRete").value=String(IMP.rete||60); $("oLivelli").value=IMP.livelli||"auto";
+  $("oAggAuto").checked=IMP.agg_auto!==false;
+  $("oFont").value=IMP.font||"figtree"; $("oFontNum").value=IMP.font_num||"fira"; provaFont();
+  $("oFreq").value=String(IMP.freq); $("oForn").value=String(IMP.forn); $("oSuono").checked=!!IMP.suono; $("oSoglia").value=String(IMP.soglia);
+}
+function salvaImp(){
+  var q="salva=0&sveglia="+($("oSveglia").checked?1:0)+
+        "&freq="+$("oFreq").value+"&forn="+$("oForn").value+"&suono="+($("oSuono").checked?1:0)+"&soglia="+$("oSoglia").value+
+        "&ss_mac="+($("oSsMac").checked?1:0)+"&sveglio="+($("oSveglio").checked?1:0)+"&rete="+$("oRete").value+"&livelli="+$("oLivelli").value+"&font="+$("oFont").value+"&font_num="+$("oFontNum").value+"&agg_auto="+($("oAggAuto").checked?1:0);
+  IMP.font=$("oFont").value; IMP.font_num=$("oFontNum").value; applicaFont(); provaFont();
+  if(IMP.livelli!==$("oLivelli").value){ IMP.livelli=$("oLivelli").value; adatta(); }
+  getJSON("/api/impostazioni?"+q, function(i){ if(i){ IMP=i; } });
+}
+["oSveglia","oFreq","oForn","oSuono","oSoglia","oSsMac","oSveglio","oRete","oLivelli","oFont","oFontNum","oAggAuto"].forEach(function(id){ $(id).onchange=salvaImp; });
+
+$("bProva").onclick=function(){
+  var b=this; b.disabled=true; $("provaTesto").textContent="Lo schermo si spegne fra un secondo e si riaccende dopo 10";
+  get("/api/prova_schermo", function(t){
+    if(t===null){ $("provaTesto").textContent="Non è stato possibile avviare la prova"; b.disabled=false; return; }
+    setTimeout(function(){ b.disabled=false; $("provaTesto").textContent="Se lo schermo non si è riacceso da solo, scrivimi cosa è successo"; }, 13000);
+  });
+};
+
+/* ---------- comandi ---------- */
+function apriFuori(url){ if(inFinestra) get("/api/apri?u="+encodeURIComponent(url)); else window.open(url,"_blank"); }
+function apriCoda(coda){ apriDettaglio(coda,"coda"); get("/api/coda_mac?coda="+encodeURIComponent(coda)); }
+$("griglia").onclick=function(e){ var b=e.target.closest?e.target.closest(".box"):null; if(!b) return;
+  if(e.target.closest(".ora.lavoro")) apriCoda(b.getAttribute("data-coda")); else apriDettaglio(b.getAttribute("data-coda")); };
+$("colLista").onclick=function(e){ var c=e.target.closest?e.target.closest(".cj"):null; if(c&&c.getAttribute("data-coda")) apriCoda(c.getAttribute("data-coda")); };
+$("griglia").onkeydown=function(e){ if(e.key==="Enter"&&e.target.classList.contains("box")) apriDettaglio(e.target.getAttribute("data-coda")); };
+$("indietro").onclick=chiudiDettaglio; $("dChiudi").onclick=chiudiDettaglio;
+Array.prototype.forEach.call(document.querySelectorAll("#schedeDet button"),function(b){ b.onclick=function(){
+  schedaDet=b.getAttribute("data-t"); $("dLista").scrollTop=0;
+  Array.prototype.forEach.call(document.querySelectorAll("#schedeDet button"),function(x){ x.classList.toggle("on",x===b); }); disegnaDettaglio(); }; });
+Array.prototype.forEach.call(document.querySelectorAll("#schedeReg button"),function(b){ b.onclick=function(){
+  schedaReg=b.getAttribute("data-t");
+  Array.prototype.forEach.call(document.querySelectorAll("#schedeReg button"),function(x){ x.classList.toggle("on",x===b); }); disegnaRegistro(); }; });
+$("bPref").onclick=function(){ get("/api/preferenze"); };
+$("dPref").onclick=function(){
+  if(!aperta) return;
+  var b=this; b.disabled=true; $("esitoPref").textContent="Apro Stampanti e scanner…";
+  getJSON("/api/preferenze?coda="+encodeURIComponent(aperta), function(r){
+    b.disabled=false;
+    var e=r&&r.esito;
+    if(e==="opzioni") $("esitoPref").textContent="Aperta la finestra Opzioni e forniture";
+    else if(e==="selezionata") $("esitoPref").textContent="Stampante selezionata in Stampanti e scanner";
+    else if(e==="permesso"){ $("esitoPref").innerHTML='Aperto Stampanti e scanner. Per selezionare la stampante da solo serve il permesso di Accessibilità: <a id="aPerm">apri le impostazioni</a> e attiva Monitor Stampanti'; $("aPerm").onclick=function(){ get("/api/permesso"); }; }
+    else $("esitoPref").textContent="Aperto Stampanti e scanner";
+    setTimeout(function(){ $("esitoPref").textContent=""; }, 15000);
+  });
+};
+$("bRete").onclick=apriRete; $("chiudiRete").onclick=chiudiRete;
+$("sistema").onkeydown=function(e){ if((e.key==="Enter"||e.key===" ")&&e.target.id==="kRete"){ e.preventDefault(); apriRete(); } };
+$("sistema").onclick=function(e){ if(e.target.closest&&e.target.closest("#kRete")) apriRete(); };
+$("bPieno").onclick=function(){
+  if(inFinestra){ get("/api/tutto_schermo"); return; }
+  var d=document, el=d.documentElement;
+  if(d.fullscreenElement||d.webkitFullscreenElement){ (d.exitFullscreen||d.webkitExitFullscreen).call(d); }
+  else if(el.requestFullscreen) el.requestFullscreen(); else if(el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+};
+$("bRegistro").onclick=function(){ $("registro").classList.add("aperto"); disegnaRegistro(); };
+$("chiudiReg").onclick=function(){ $("registro").classList.remove("aperto"); };
+$("periodo").onchange=disegnaRegistro;
+$("csv").onclick=function(){ apriFuori(location.protocol+"//"+location.host+"/api/storico.csv"); };
+$("bAggiorna").onclick=$("bAggiorna2").onclick=function(){ var b=this; b.disabled=true; get("/api/aggiorna",function(){ setTimeout(function(){ b.disabled=false; },4000); }); };
+$("bImp").onclick=function(e){ e.stopPropagation(); aggiornaImp(); $("imp").classList.toggle("aperto"); if($("imp").classList.contains("aperto")) caricaImpExtra(); };
+$("impChiudi").onclick=function(){ $("imp").classList.remove("aperto"); };
+document.addEventListener("click",function(e){ if(!$("imp").contains(e.target)&&e.target.id!=="bImp") $("imp").classList.remove("aperto"); });
+$("barra").onclick=function(e){
+  var p=e.target.closest?e.target.closest("#pallini i"):null;
+  if(p){ apriDettaglio(p.getAttribute("data-coda")); return; }
+  if(e.target.closest&&e.target.closest("#pallini")) return;
+  $("log").classList.toggle("aperto");
+};
+$("log").onclick=function(e){ e.stopPropagation(); };
+$("logChiudi").onclick=function(e){ e.stopPropagation(); $("log").classList.remove("aperto"); };
+$("bEsci").onclick=function(){ get("/api/esci"); document.body.innerHTML='<p style="padding:40px;color:#71717a">Monitor chiuso. Puoi chiudere questa finestra.</p>'; };
+
+/* ---------- orologio digitale nella testata ---------- */
+var GIORNI=["domenica","lunedì","martedì","mercoledì","giovedì","venerdì","sabato"],
+    MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
+function due(n){ return (n<10?"0":"")+n; }
+var OROLOGIO={hm:"", data:""};
+function orologio(){
+  var d=new Date(), hm=due(d.getHours())+":"+due(d.getMinutes()), dt=GIORNI[d.getDay()]+" "+d.getDate()+" "+MESI[d.getMonth()];
+  $("oS").textContent=":"+due(d.getSeconds());
+  if(hm!==OROLOGIO.hm){ OROLOGIO.hm=hm; $("oHM").textContent=hm; }
+  if(dt!==OROLOGIO.data){ OROLOGIO.data=dt; $("oData").textContent=dt; }
+}
+orologio();
+setInterval(function(){ if(VISIBILE) orologio(); }, 1000);
+
+/* ---------- tastiera ---------- */
+var PANNELLI=["imp","log","det","rete","registro"];      /* dal piu' in primo piano */
+var DA_DOVE={};
+function aperti(){ return PANNELLI.filter(function(id){ return $(id).classList.contains("aperto"); }); }
+function focalizzabili(el){
+  return Array.prototype.filter.call(el.querySelectorAll('button,select,input,a[href],[tabindex]:not([tabindex="-1"])'),
+    function(x){ return !x.disabled && !x.hidden && x.offsetParent!==null; });
+}
+/* quando un pannello si apre il fuoco ci entra; quando si chiude torna dove era */
+PANNELLI.forEach(function(id){
+  var el=$(id), era=el.classList.contains("aperto");
+  var oss=new MutationObserver(function(){
+    var ora=el.classList.contains("aperto");
+    if(ora===era) return; era=ora;
+    if(ora){
+      DA_DOVE[id]=document.activeElement;
+      setTimeout(function(){ if(!el.contains(document.activeElement)){ var f=focalizzabili(el); if(f.length) f[0].focus(); } }, 30);
+    } else {
+      var d=DA_DOVE[id]; DA_DOVE[id]=null;
+      if(d && document.contains(d) && d.offsetParent!==null) d.focus();
+      else { var b=document.querySelector(".box"); if(b) b.focus(); }
+    }
+  });
+  oss.observe(el,{attributes:true,attributeFilter:["class"]});
+});
+function chiudiPannello(id){
+  if(id==="det") chiudiDettaglio(); else if(id==="rete") chiudiRete(); else $(id).classList.remove("aperto");
+}
+function colonneGriglia(){ var t=getComputedStyle($("griglia")).gridTemplateColumns||""; return Math.max(1,t.split(" ").filter(Boolean).length); }
+function scrive(e){ var t=e.target; return t && (t.tagName==="INPUT"||t.tagName==="SELECT"||t.tagName==="TEXTAREA"||t.isContentEditable); }
+document.addEventListener("keydown",function(e){
+  var su=aperti()[0];
+  if(e.key==="Escape"){ if(su){ e.preventDefault(); chiudiPannello(su); } return; }
+  /* Tab resta dentro il pannello aperto */
+  if(e.key==="Tab" && su){
+    var f=focalizzabili($(su)); if(!f.length) return;
+    var i=f.indexOf(document.activeElement);
+    if(e.shiftKey && (i<=0)){ e.preventDefault(); f[f.length-1].focus(); }
+    else if(!e.shiftKey && (i===-1||i===f.length-1)){ e.preventDefault(); f[0].focus(); }
+    return;
+  }
+  /* Invio e Spazio sugli elementi che fanno da pulsante */
+  if((e.key==="Enter"||e.key===" ") && e.target.getAttribute && e.target.getAttribute("role")==="button" && e.target.tagName!=="BUTTON"){
+    e.preventDefault(); e.target.click(); return;
+  }
+  if(e.metaKey||e.ctrlKey||e.altKey||scrive(e)) return;
+  /* frecce fra i riquadri delle stampanti */
+  var t=e.target;
+  if(!su && /^Arrow/.test(e.key) && t.classList && t.classList.contains("box")){
+    var tutti=Array.prototype.slice.call($("griglia").querySelectorAll(".box")), i2=tutti.indexOf(t), c=colonneGriglia(), j=i2;
+    if(e.key==="ArrowRight") j=i2+1; else if(e.key==="ArrowLeft") j=i2-1; else if(e.key==="ArrowDown") j=i2+c; else if(e.key==="ArrowUp") j=i2-c;
+    if(j>=0&&j<tutti.length){ e.preventDefault(); tutti[j].focus(); }
+    return;
+  }
+  if(e.key===" " && t.classList && t.classList.contains("box")){ e.preventDefault(); apriDettaglio(t.getAttribute("data-coda")); return; }
+  if(su && su!=="registro" && su!=="rete" && su!=="det") return;
+  var k=e.key.toLowerCase();
+  if(/^[1-9]$/.test(k) && !su){ var b=$("griglia").querySelectorAll(".box")[+k-1]; if(b){ e.preventDefault(); b.focus(); apriDettaglio(b.getAttribute("data-coda")); } return; }
+  if(k==="r"){ e.preventDefault(); PANNELLI.forEach(function(id){ if(id!=="rete") chiudiPannello(id); }); apriRete(); }
+  else if(k==="s"){ e.preventDefault(); PANNELLI.forEach(function(id){ if(id!=="registro") chiudiPannello(id); }); $("bRegistro").click(); }
+  else if(k==="e"){ e.preventDefault(); $("log").classList.toggle("aperto"); }
+  else if(k==="i"){ e.preventDefault(); aggiornaImp(); $("imp").classList.add("aperto"); }
+  else if(k==="p"){ e.preventDefault(); $("bPref").click(); }
+});
+/* barra in fondo: la parte con gli eventi si apre anche dalla tastiera */
+$("barra").querySelector(".nastro").addEventListener("keydown",function(e){ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); e.stopPropagation(); $("log").classList.toggle("aperto"); } });
+
+leggi();
+})();
+</script>
+</body>
+</html>

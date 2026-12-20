@@ -1,0 +1,28 @@
+#!/bin/bash
+# Monitor Stampanti
+# Copyright (c) 2026 Francesco Bondi - Ricordi Appesi, Faenza (RA)
+# https://ricordiappesi.com - https://francescobondi.net - Instagram @ricordiappesi_
+# Software libero con licenza MIT (vedi LICENSE): chi lo riusa deve citare l'autore.
+# Avvio di Monitor Stampanti.
+# Usa il Python di sistema di macOS, che contiene PyObjC e permette di aprire
+# una finestra vera. Se non c'e', ripiega su un altro Python e sul browser.
+RES="$(cd "$(dirname "$0")/../Resources" && pwd)"
+PY=""
+for P in /usr/bin/python /usr/local/bin/python3 /opt/homebrew/bin/python3 \
+         /Library/Frameworks/Python.framework/Versions/Current/bin/python3; do
+  if [ -x "$P" ] && "$P" -c "import AppKit, WebKit" >/dev/null 2>&1; then PY="$P"; break; fi
+done
+if [ -z "$PY" ]; then
+  for P in /usr/bin/python /usr/local/bin/python3 /opt/homebrew/bin/python3; do
+    if [ -x "$P" ] && "$P" -c "import json, ssl, socket" >/dev/null 2>&1; then PY="$P"; break; fi
+  done
+fi
+if [ -z "$PY" ]; then
+  /usr/bin/osascript -e 'display dialog "Non trovo Python su questo Mac, quindi Monitor Stampanti non può partire." buttons {"OK"} default button 1 with icon stop with title "Monitor Stampanti"'
+  exit 1
+fi
+ARGS=()
+for A in "$@"; do case "$A" in -psn_*) ;; *) ARGS+=("$A");; esac; done
+LOG="$HOME/Library/Logs/Monitor Stampanti.log"
+nohup "$PY" "$RES/monitor.py" "${ARGS[@]}" >>"$LOG" 2>&1 &
+exit 0

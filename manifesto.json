@@ -1,0 +1,32 @@
+{
+ "app": "Monitor Stampanti",
+ "autore": "Francesco Bondi - Ricordi Appesi",
+ "eseguibili": [
+  "Contents/MacOS/avvia",
+  "Contents/Resources/ripristina.sh",
+  "Contents/Resources/sblocca.sh"
+ ],
+ "file": {
+  "Contents/Info.plist": "488cd591e1c66db785c1a7920d13f6821e72db1f8ad599e78449fffbb9e2d08a",
+  "Contents/MacOS/avvia": "d3595e0c3d53d97b1ea5932056b62db8f86ddb47ab85c5302c6238039af446e6",
+  "Contents/Resources/LICENSE": "0705a86b07c2308564389154842119b87f8cf7cd28bf0a9e97f9f279a70d1503",
+  "Contents/Resources/aggiorna.py": "85fa5331dd7c4cad9c75fb03ac7f2e16be1fce83d4e87a0d9ddcd09e96c4a0da",
+  "Contents/Resources/barra.png": "e64c11a713b2220d1eeb753b64470c109a293a2aff9939e247be4f501d95b2a9",
+  "Contents/Resources/finestra.py": "16124445b28391f09641252c665cf8bf4a3f05cd55d763bdc31909b87195d50d",
+  "Contents/Resources/firme.py": "793607fc9aa1369c264b38687729d861fce1abe39b0229cf49c73c7f82d103c7",
+  "Contents/Resources/font/LICENSE-figtree.txt": "bb272dfcd8801eb31fb98fe51828f76f0e41ac82f89256101df8021aa3d30ce2",
+  "Contents/Resources/font/OFL-Fira.txt": "18aabf190848725e2576eefb5c29ba06aac1029d02132252a7f312eac2e50cf3",
+  "Contents/Resources/font/figtree-latin-400-normal.woff2": "cb2880eb4d03a4e6b3e5c3b2812772b6922694d333c4ed8aa529d774ff346e25",
+  "Contents/Resources/font/figtree-latin-500-normal.woff2": "832fe3c243177aae49521045d8b592c2487af359fc7a159e506e4269982b24e0",
+  "Contents/Resources/font/figtree-latin-600-normal.woff2": "7f51b3b3e5d27301d34903e74cc550d8cbff6842e1933ea676014da9b1c4aa90",
+  "Contents/Resources/font/fira-code-latin-400-normal.woff2": "6dc9da171ccea71d525379ee1cbf51d143e31acac330a251bb71b3d6060e687c",
+  "Contents/Resources/icona.icns": "08119c82cffdc2227f3170403dfca4a036a3d9f06726f706b8cbf0223530865f",
+  "Contents/Resources/monitor.py": "21a4939b0424420bbeca66233f0c772a80e8ab31f0bd1fe9f6bcf28aa615996e",
+  "Contents/Resources/pagina.html": "ed99d8713282c3926d335db1ad1c9ceab778675496c7c22e098c788358d7216a",
+  "Contents/Resources/preferenze.py": "cea826464ad8002c0ae7e81c94a58b5bcee1a41220a8c2ca1fa6b97decf5d97a",
+  "Contents/Resources/rete.py": "9ef8585c11e0ee597ba00b590343307137f62afd9c64a3486a5938f1e2aa42f8",
+  "Contents/Resources/ripristina.sh": "6a734a4a5cb5798e02e8de3266cfb33e73fc4d26d795f8beb5e5c78261943646",
+  "Contents/Resources/sblocca.sh": "aa98183f9ca3bd27b6461911ef29efcdafa56892ac2f80dabe903c8e5591e383"
+ },
+ "versione": "4.7.0"
+}

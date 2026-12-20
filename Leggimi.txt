@@ -1,0 +1,285 @@
+MONITOR STAMPANTI 4.7.0 - per macOS 10.13, 10.14 e 10.15
+© 2026 Francesco Bondi · Ricordi Appesi, Faenza (RA)
+https://ricordiappesi.com · https://francescobondi.net · Instagram @ricordiappesi_
+Codice e versioni: https://github.com/francescobondii/monitor-stampanti
+Software libero con licenza MIT (file LICENSE): puoi usarlo, modificarlo e
+condividerlo, anche per lavoro, purché resti la citazione dell'autore.
+
+Novità della 4.7
+- Nuova icona e nuovo logo.
+- Caratteri a scelta: in Impostazioni, Aspetto, scegli il carattere dei testi
+  (Figtree, Sistema, Helvetica Neue, Avenir Next, Gill Sans, Verdana,
+  Georgia) e quello dei numeri (Fira Code, Menlo, Courier New o lo stesso dei
+  testi). Sotto c'è un'anteprima.
+- Aggiornamenti automatici: il programma controlla ogni 6 ore se su GitHub
+  c'è una versione nuova. In Impostazioni, Aggiornamenti, vedi la versione
+  installata, puoi controllare subito e installare con un clic. Con "Installa
+  da solo" acceso, la versione nuova si installa di notte (dalle 21 alle 6)
+  quando nessuno sta stampando. Ogni versione è firmata da Francesco Bondi:
+  se un solo file non corrisponde alla firma, l'aggiornamento non parte. La
+  versione precedente resta in Application Support/Monitor Stampanti col
+  nome versione-precedente.app.
+- Accesso dalla rete: in Impostazioni, Accesso dalla rete, accendi "Apri il
+  monitor ai computer autorizzati" e aggiungi l'indirizzo IP di ogni
+  computer (con un nome, se vuoi). Da quei computer il monitor si apre nel
+  browser all'indirizzo mostrato lì sotto (porta 47632), in sola lettura:
+  niente impostazioni, niente pulsanti che agiscono sul Mac. Gli altri
+  indirizzi vedono una pagina "Questo computer non è autorizzato". Conviene
+  dare a ogni computer un IP fisso dal router. La prima volta macOS può
+  chiedere se accettare connessioni in entrata: rispondi Consenti.
+- Impostazioni, Informazioni: versione, autore, siti e licenza, più il
+  pulsante "Sostieni il progetto" (GitHub Sponsors, facoltativo).
+
+
+Novità della 4.6.3: tutto si usa anche dalla tastiera
+- Tab passa da un comando all'altro: riquadro Rete, Registro stampe,
+  pulsanti in alto, ogni stampante, le stampe nella colonna "In stampa", la
+  barra degli eventi e i pallini in basso. Quello selezionato ha un bordo
+  marrone ben visibile.
+- Invio o Spazio aprono quello che è selezionato.
+- Le frecce si spostano fra i riquadri delle stampanti.
+- Tasti rapidi: da 1 a 9 apre la stampante in quella posizione, R rete e
+  computer, S registro stampe, E elenco degli eventi, I impostazioni,
+  P Stampanti e scanner di macOS, Esc chiude il pannello aperto,
+  ctrl-cmd-F esce o torna a tutto schermo. L'elenco è anche in fondo alle
+  Impostazioni, alla voce Tastiera.
+- Quando apri un pannello la selezione ci entra e Tab gira solo al suo
+  interno; quando lo chiudi torna dove eri.
+
+Novità della 4.6.2: tutto il programma riordinato come la testata
+- Stampanti che non rispondono: il messaggio compare una volta sola, nel
+  riquadro, invece di tre.
+- Niente più scritte in corsivo né titoli in maiuscolo spaziato (pannello
+  Rete compreso).
+- Colonna "In stampa": tolto il quadratino davanti al nome della stampante,
+  che sembrava una casella da spuntare.
+- Scheda della stampante: lo stato (Errore, In stampa...) è accanto al nome;
+  si chiude con la X in alto a destra o con Esc.
+- Impostazioni più larghe, con le spiegazioni che non vanno a capo su tre
+  righe.
+- Spazi e angoli uniformati in tutti i pannelli.
+
+Novità della 4.6.1: testata riordinata
+- In alto ci sono solo "Registro stampe" e tre pulsanti a icona: Stampanti e
+  scanner, Impostazioni, Tutto schermo. Passandoci sopra col mouse compare
+  il nome.
+- Per aprire la rete clicca il riquadro "Rete" in alto (quello con la
+  freccia). "Rileggi forniture" è in Impostazioni.
+- Collegamento, Errori e Rete hanno un pallino pieno: verde va tutto bene,
+  giallo lento o non aggiornato, rosso problema.
+- L'orologio è in fondo a destra, separato da una linea sottile.
+
+Novità della 4.6
+- Parte sempre a tutto schermo, come un chiosco: niente bordi, Dock e barra
+  dei menu nascosti mentre il programma è davanti. Per uscire dal chiosco usa
+  il pulsante con le quattro frecce in alto a destra o ctrl-cmd-F; con lo
+  stesso pulsante ci torni. cmd-Q chiude il programma.
+- Tolto il salvaschermo con l'orologio. Al suo posto c'è un orologio digitale
+  in alto, con i secondi e la data.
+- I livelli di inchiostro, toner e delle altre forniture sono sempre
+  visibili in ogni riquadro. Se lo schermo è piccolo e le stampanti sono
+  tante, piuttosto che nasconderli i riquadri diventano scorrevoli.
+- Tutti i vassoi della carta sono mostrati, anche quelli che non dicono il
+  livello. Se un vassoio è vuoto la sua riga diventa rossa con scritto
+  "vuoto", e la stampante non va in errore finché un altro vassoio ha carta:
+  compare solo l'avviso "carta finita in" più il nome del vassoio. Se la
+  stampante ha un vassoio solo e finisce la carta, resta un errore.
+
+Novità della 4.5: grafica piatta e ancora più leggera
+- La barra in fondo non scorre più: mostra gli ultimi eventi fermi, dal più
+  recente, e i pallini delle stampanti a destra.
+- Niente ombre, sfumature, sfocature e movimenti. Restano solo il bordo verde
+  che lampeggia sulla stampante che lavora e il triangolo rosso degli errori.
+- Le stampe nella colonna "In stampa" compaiono e spariscono senza animazioni.
+- Due soli caratteri (Figtree e Fira Code) invece di quattro.
+- L'orologio del salvaschermo ha il fondo nero pieno invece della sfocatura
+  dello schermo, che sui Mac vecchi pesava molto.
+- Barra dei menu e Dock: ora l'app si chiama Monitor Stampanti e non Python,
+  e l'icona nel Dock resta quella di Monitor Stampanti anche a tutto schermo.
+
+Novità della 4.4: molto più leggero
+Con la 4.3 il programma chiedeva a CUPS (il servizio di macOS che condivide le
+stampanti con gli altri computer) fino a 2000 lavori finiti ogni 2 secondi e
+riscriveva tutto lo storico ogni volta. Su un Mac vecchio CUPS restava sempre
+occupato e gli altri computer potevano non vedere più le stampanti in rete.
+Adesso:
+- A CUPS si chiedono a ogni giro solo le stampe in corso. Quelle finite si
+  leggono tutte una volta all'avvio, poi soltanto le più recenti, quando una
+  stampa esce dalla coda o una stampante cambia stato.
+- Lo storico si aggiorna solo per le stampe cambiate e si salva su disco al
+  massimo ogni 30 secondi (e sempre quando chiudi il programma).
+- Le stampanti di rete si interrogano ogni 3 secondi solo mentre lavorano;
+  quelle ferme ogni 20 secondi, quelle che non rispondono ogni minuto.
+- Rete e computer si controllano ogni minuto, con meno comandi; la ricerca
+  Bonjour dei computer ogni 15 minuti.
+- La pagina ridisegna e rimisura solo quello che cambia, le animazioni sono
+  di quelle che il Mac disegna senza ricalcolare la pagina, e quando la
+  finestra è nascosta o c'è l'orologio tutto si ferma e i dati si leggono
+  ogni 20 secondi.
+Nella prova, con le stesse stampanti, il programma usa circa un terzo del
+processore di prima, CUPS un quarto e la pagina meno di un decimo.
+I tempi salvati in Impostazioni con le versioni precedenti vengono riportati
+ai nuovi valori (3 secondi, forniture ogni 2 minuti, rete ogni minuto); da
+Impostazioni puoi cambiarli di nuovo.
+
+Novità della 4.3
+- La barra in fondo non resta mai vuota: gli eventi ripartono uno dietro
+  l'altro senza interruzioni.
+- In basso a destra c'è un pallino per ogni stampante, nello stesso ordine
+  dei riquadri. Il colore cambia con la fase:
+    verde che pulsa   sta stampando
+    verde chiaro      si sta preparando
+    verde             pronta
+    grigio chiaro     inattiva
+    giallo chiaro     pronta, ma qualche inchiostro sta finendo
+    giallo            ha lavori in coda
+    marrone           ferma o in pausa
+    rosso             errore
+    scuro con anello  non risponde
+  Passando sopra col mouse compare il nome e lo stato, cliccando si apre la
+  scheda della stampante.
+
+Novità della 4.2
+- I riquadri delle stampanti restano sempre allo stesso posto, in ordine di
+  nome: non si spostano più da soli quando cambia qualcosa.
+- Quando una stampante sta lavorando, il bordo del suo riquadro lampeggia
+  di verde.
+- Le icone restano ferme: a ogni aggiornamento cambiano solo le parti del
+  riquadro che sono davvero cambiate, senza ridisegnare tutto.
+- In Impostazioni, Aspetto: "Tutto schermo all'avvio". Il programma si apre
+  subito a schermo intero, anche quando parte da solo all'accensione del Mac.
+
+Novità della 4.1
+- Ogni stampante ha la sua icona, la stessa delle Preferenze di Sistema.
+- Le stampanti accese ma senza lavori mostrano "Inattiva", come in macOS,
+  con l'ora o il giorno dell'ultima stampa.
+- Testo più grande in tutto il programma, pensato per i monitor Full HD.
+- Tolto l'effetto vetro.
+- La barra in fondo scorre di continuo con tutti gli eventi uno dietro
+  l'altro e resta sempre sopra a tutto. Passandoci sopra col mouse si ferma,
+  cliccandola si apre l'elenco completo.
+- In Impostazioni, "Livelli delle forniture": Automatico, Cartucce verticali
+  o Barre orizzontali. Con le barre il programma sceglie da solo quante
+  colonne usare perché si leggano bene in ogni riquadro.
+- Pulsante con l'icona della stampante in alto: apre subito Stampanti e
+  scanner. Nella scheda di una stampante, "Opzioni e forniture" apre
+  Stampanti e scanner, seleziona quella stampante e apre la finestra con
+  tutte le sue impostazioni. La prima volta macOS chiede il permesso di
+  Accessibilità (Preferenze di Sistema, Sicurezza e privacy, Privacy,
+  Accessibilità): senza, si apre solo il pannello Stampanti e scanner.
+- Nuova linguetta "Caratteristiche" nella scheda di ogni stampante, con tutto
+  quello che il Mac e la stampante dichiarano.
+- Il pannello Rete scorre ed è diviso in sezioni: riepilogo, questo Mac con
+  le stampanti collegate (USB, rete, Bonjour), i computer con le stampanti
+  che usano e quante, le stampanti collegate ad altri computer, le stampanti
+  in rete e gli eventi.
+- "Rileggi forniture" è anche in Impostazioni, per gli schermi stretti.
+
+Novità della 4.0
+- Grafica nello stile di Ricordi Appesi: carta panna, nero e legno. Nella colonna
+  "In stampa" i lavori sono appesi a un filo con le mollette.
+- Tutto schermo vero di macOS: pulsante "Tutto schermo", menu Finestra o
+  ctrl-cmd-F. A tutto schermo l'app compare nel Dock per tornarci con cmd-tab.
+- Monitoraggio della rete: Wi-Fi, router, internet, stampanti e computer, con
+  un trattino per ogni minuto. Anche nella scheda di ogni stampante.
+- Risveglio dello schermo rifatto, con opzioni separate e un pulsante di prova.
+- Animazioni più morbide e orologio che entra ed esce sfocando.
+
+Installazione
+1. Chiudi la versione precedente, se è aperta (icona nella barra dei menu,
+   "Esci da Monitor Stampanti"). Se resta aperta, la nuova la chiude da sola.
+2. Fai doppio clic sullo zip e trascina "Monitor Stampanti" in Applicazioni,
+   sostituendo quella vecchia.
+3. La prima volta clicca col tasto destro (o ctrl-clic) sull'app, scegli Apri
+   e conferma. Serve perché l'app non è firmata da Apple.
+
+La schermata
+- In alto, la barra di stato: aggiornamento, stampanti raggiungibili, stampe
+  in corso e in coda, stampe e pagine di oggi, errori e rete. Cliccando su
+  "Rete" si apre il monitoraggio della rete.
+- Un riquadro per ogni stampante, con stato, stampa in corso, cartucce,
+  altre forniture, vassoi e una riga tecnica (protocollo, indirizzo, tempo di
+  risposta con i trattini degli ultimi 20 minuti, pagine totali, ultimo
+  aggiornamento). I riquadri sono in ordine di nome e non si spostano; quello
+  della stampante che sta lavorando ha il bordo verde che lampeggia. Se una
+  stampante è in errore compare il triangolo rosso che lampeggia.
+- A destra la colonna "In stampa", che si aggiorna ogni 3 secondi.
+- In basso la barra degli eventi: cliccala per vedere tutto lo storico.
+- Tutto si adatta allo schermo senza scorrere.
+
+La coda di stampa
+Clicca sulla stampa in corso (nel riquadro o nella colonna "In stampa"): si
+apre la finestra della coda di macOS di quella stampante e, nel programma,
+la scheda della stampante sulla linguetta Coda, con tutti i lavori in attesa
+e in stampa.
+
+La scheda di una stampante
+Clicca un riquadro: si apre la scheda con livelli, forniture, dati della
+stampante, numeri degli ultimi giorni, grafico delle pagine e le linguette
+Coda, Stampe, Eventi, Dentro la stampante e Rete (tempo di risposta,
+risposte perse, ultime 24 ore, indirizzi ed eventi di rete) e
+Caratteristiche. Si chiude con la X o con il tasto Esc.
+
+La rete
+Il pannello Rete si apre cliccando il riquadro "Rete" in alto (o con il tasto R)
+e scorre dall'alto in basso:
+- Riepilogo: questo Mac, internet, router, computer e stampanti che
+  rispondono.
+- Questo Mac: Wi-Fi e segnale, indirizzo, router, internet, nomi (DNS),
+  condivisione, e l'elenco delle stampanti collegate (USB, rete, Bonjour).
+- Computer: per ognuno le stampanti che usa tramite questo Mac e quante
+  stampe ha mandato a ciascuna negli ultimi 30 giorni; se una stampante è
+  collegata a un altro computer e condivisa con questo Mac, compare sotto
+  quel computer.
+- Stampanti in rete: quanto ci mette ognuna a rispondere.
+- Eventi di rete.
+Ogni trattino è un minuto: verde risponde, legno è lenta, rosso non risponde,
+grigio non ancora misurato. Il controllo parte ogni minuto (si cambia da
+Impostazioni). Quando un computer esce o torna in rete, o internet cade, lo
+trovi anche nella barra degli eventi.
+
+Quando parte una stampa (Impostazioni)
+- Riaccendi lo schermo: macOS lo tratta come un movimento del mouse, quindi
+  il monitor si riaccende anche se era spento.
+- Chiudi il salvaschermo di macOS: se è attivo quello di sistema, lo chiude.
+  Se il Mac chiede la password, compare la schermata di accesso: lo sblocco
+  resta a te.
+- Non mandare il Mac in stop: lo schermo può spegnersi, il Mac resta acceso
+  e riceve le stampe. Con ogni probabilità era il motivo per cui con la 3.x
+  lo schermo non si riaccendeva: il Mac andava in stop e il programma con lui.
+- Prova ora: spegne lo schermo e dopo 10 secondi lo riaccende, così vedi
+  subito se funziona sul tuo Mac.
+
+Le stampe degli altri Mac
+macOS di solito nasconde documento, utente e computer delle stampe che
+arrivano dagli altri Mac. In Registro stampe c'è il pulsante "Mostra nomi e
+computer": chiede la password da amministratore, salva una copia della
+configurazione di stampa e la modifica. "Torna a nasconderli" la rimette
+com'era.
+
+Dove sono i dati
+In Libreria/Application Support/Monitor Stampanti nella tua cartella Inizio:
+storico.json (stampe degli ultimi 180 giorni), eventi.json (eventi degli
+ultimi 90 giorni), impostazioni.json, accessi.json (computer autorizzati
+dalla rete). Il registro si riempie solo mentre il
+programma è acceso: conviene attivare "Apri all'accensione del Mac" dal menu
+dell'icona nella barra dei menu (per vederla esci prima dal tutto schermo con
+ctrl-cmd-F), oppure aggiungere l'app in Preferenze di Sistema, Utenti e gruppi,
+Elementi login.
+
+Note
+- Usa il Python già presente in macOS 10.13-10.15, non serve installare nulla.
+  Se la finestra non si può aprire, il monitor si apre nel browser.
+- I dati interni (display, contatori, sportelli, avvisi, numero di serie)
+  dipendono da cosa comunica ogni stampante. Dove mancano c'è scritto
+  "non comunicato". La temperatura quasi nessuna stampante la comunica.
+- I caratteri Figtree e Fira Code (SIL Open Font License) sono inclusi con
+  le loro licenze nella cartella font dell'app: non viene caricato niente da
+  internet.
+- Il monitoraggio della rete usa solo comandi già presenti in macOS (ping,
+  airport, route, dns-sd). Nessun dato esce dalla rete di casa o dello
+  studio, a parte due piccole prove di collegamento verso 1.1.1.1 e 8.8.8.8
+  per sapere se internet funziona, e il controllo degli aggiornamenti su
+  GitHub (api.github.com e github.com) ogni 6 ore.
+- Se qualcosa non va, il registro degli errori è in
+  Libreria/Logs/Monitor Stampanti.log nella tua cartella Inizio.
