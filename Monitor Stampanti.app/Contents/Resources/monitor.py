@@ -1279,10 +1279,11 @@ def durata(sec):
 FILE_IMP = os.path.join(cartella_dati(), "impostazioni.json")
 SCELTE = {"livelli": ("auto", "verticale", "orizzontale"),
           "font": ("figtree", "sistema", "helvetica", "avenir", "gill", "verdana", "georgia"),
-          "font_num": ("fira", "menlo", "courier", "testo")}
+          "font_num": ("fira", "menlo", "courier", "testo"),
+          "lingua": ("auto", "it", "en", "es")}
 IMP_BASE = {"ss_mac": True, "sveglio": True, "rete": 60, "livelli": "auto", "font": "figtree", "font_num": "fira", "pieno_avvio": False,
             "salva": False, "min": 5, "sec": True, "sveglia": True, "freq": 3, "forn": 120,
-            "suono": False, "soglia": 15, "agg_auto": True, "rete_ip": False}
+            "suono": False, "soglia": 15, "agg_auto": True, "rete_ip": False, "lingua": "auto"}
 IMP = dict(IMP_BASE)
 
 
@@ -1326,11 +1327,14 @@ def salva_imp(nuove):
             f.write(to_bytes(json.dumps(d)))
     except Exception:
         pass
+    lingue.imposta(IMP["lingua"])
     STATO.agg_forniture.set()
     SVEGLIO.imposta(IMP["sveglio"])
 
 
 carica_imp()
+import lingue  # noqa: E402
+lingue.imposta(IMP["lingua"])
 import rete as RETE_MOD  # noqa: E402  (stesso cartella del programma)
 import preferenze as PREF  # noqa: E402
 import aggiorna as AGG_MOD  # noqa: E402
@@ -2524,7 +2528,7 @@ def dati_accessi():
 
 
 # percorsi che un computer autorizzato puo' aprire (solo lettura)
-PERCORSI_REMOTI = ("/", "/index.html", "/api/ping", "/api/stato", "/api/stampante", "/api/icona",
+PERCORSI_REMOTI = ("/", "/index.html", "/api/ping", "/api/stato", "/api/lingue", "/api/stampante", "/api/icona",
                    "/api/caratteristiche", "/api/rete", "/api/storico.csv", "/api/info")
 
 PAGINA_NEGATA = u"""<!DOCTYPE html><html lang="it"><meta charset="utf-8"><title>Monitor Stampanti</title>
@@ -2533,6 +2537,16 @@ PAGINA_NEGATA = u"""<!DOCTYPE html><html lang="it"><meta charset="utf-8"><title>
 <p>Il monitor delle stampanti si apre dalla rete solo sui computer aggiunti in Impostazioni, Accesso dalla rete, sul Mac che fa da server di stampa.</p>
 <p style="color:#7A7166">Indirizzo di questo computer: %s</p>
 <p style="color:#7A7166;font-size:14px">Monitor Stampanti \u00a9 2026 Francesco Bondi \u00b7 Ricordi Appesi</p></div></body></html>"""
+
+
+def pagina_negata(ip):
+    T = lingue.t
+    h = PAGINA_NEGATA.replace(u'lang="it"', u'lang="%s"' % lingue.attiva())
+    for frase in (u"Questo computer non \u00e8 autorizzato",
+                  u"Il monitor delle stampanti si apre dalla rete solo sui computer aggiunti in Impostazioni, "
+                  u"Accesso dalla rete, sul Mac che fa da server di stampa."):
+        h = h.replace(frase, T(frase))
+    return h.replace(u"Indirizzo di questo computer: %s", T(u"Indirizzo di questo computer: %s") % ip)
 
 
 def percorso_app():
@@ -2586,7 +2600,8 @@ def apri_esterno(url):
 
 
 TIPI = {".html": "text/html; charset=utf-8", ".woff2": "font/woff2", ".woff": "font/woff",
-        ".png": "image/png", ".css": "text/css; charset=utf-8"}
+        ".png": "image/png", ".css": "text/css; charset=utf-8",
+        ".json": "application/json; charset=utf-8"}
 
 
 class Gestore(BaseHTTPRequestHandler):
@@ -2623,7 +2638,7 @@ class Gestore(BaseHTTPRequestHandler):
         if self._remoto():
             ip = self.client_address[0].replace("::ffff:", "")
             if not ip_autorizzato(ip):
-                return self._invia(403, PAGINA_NEGATA % ip, "text/html; charset=utf-8")
+                return self._invia(403, pagina_negata(ip), "text/html; charset=utf-8")
             if not (percorso in PERCORSI_REMOTI or (percorso.startswith("/font/") and ".." not in percorso)):
                 return self._invia(403, json.dumps({"errore": "solo lettura"}), "application/json")
             try:
@@ -2631,6 +2646,7 @@ class Gestore(BaseHTTPRequestHandler):
                     d = dict(componi())
                     d["remoto"] = True
                     d["finestra"] = False
+                    d["lingua"] = lingue.attiva()
                     return self._invia(200, json.dumps(d), "application/json; charset=utf-8")
                 return self._instrada(percorso, q)
             except Exception as e:
@@ -2654,7 +2670,11 @@ class Gestore(BaseHTTPRequestHandler):
         elif percorso == "/api/ping":
             self._invia(200, FIRMA, "text/plain")
         elif percorso == "/api/stato":
-            self._invia(200, json.dumps(componi()), "application/json; charset=utf-8")
+            d = componi()
+            d["lingua"] = lingue.attiva()
+            self._invia(200, json.dumps(d), "application/json; charset=utf-8")
+        elif percorso == "/api/lingue":
+            self._file("lingue.json")
         elif percorso == "/api/stampante":
             s = scheda_stampante(q.get("coda", ""))
             if s is None:
@@ -2670,11 +2690,11 @@ class Gestore(BaseHTTPRequestHandler):
             uso = [x["nome"] for x in st if x["in_uso"]]
             prob = [x["nome"] for x in st if x["problema"]]
             if uso:
-                info = u" · ".join(u"%s sta stampando" % n for n in uso)
+                info = u" · ".join(lingue.t(u"%s sta stampando") % n for n in uso)
             else:
-                info = u"Nessuna stampa in corso · %d %s" % (len(st), u"stampante" if len(st) == 1 else u"stampanti")
+                info = lingue.n(u"Nessuna stampa in corso · %d stampante", u"Nessuna stampa in corso · %d stampanti", len(st))
             if prob:
-                info += u" · %s da controllare" % u", ".join(prob)
+                info += u" · " + lingue.t(u"%s da controllare") % u", ".join(prob)
             self._invia(200, json.dumps({"sec": IMP["sec"], "info": info, "uso": bool(uso), "problema": bool(prob)}),
                         "application/json; charset=utf-8")
         elif percorso == "/api/icona":
@@ -2767,14 +2787,16 @@ class Gestore(BaseHTTPRequestHandler):
             ok, msg = esegui_come_admin("sblocca.sh" if percorso == "/api/sblocca" else "ripristina.sh")
             self._invia(200, json.dumps({"ok": ok, "messaggio": msg}), "application/json")
         elif percorso == "/api/storico.csv":
-            righe = [u"Data invio;Data fine;Computer;Utente;Documento;Stampante;Passata da;Stato;Pagine"]
+            T = lingue.t
+            righe = [u";".join(T(x) for x in (u"Data invio", u"Data fine", u"Computer", u"Utente", u"Documento",
+                                               u"Stampante", u"Passata da", u"Stato", u"Pagine"))]
             for j in storico_remoti():
                 def dt(t):
                     return time.strftime("%d/%m/%Y %H:%M", time.localtime(t)) if t else u""
-                campi = [dt(j.get("creato")), dt(j.get("finito")), j.get("computer") or u"(nascosto)",
-                         j.get("utente") or u"", j.get("documento") or u"", NOMI.get(j.get("coda"), j.get("coda") or u""),
-                         u"direttamente alla stampante" if j.get("via") == "diretta" else u"questo Mac",
-                         j.get("stato") or u"", text_type(j.get("pagine") or u"")]
+                campi = [dt(j.get("creato")), dt(j.get("finito")), j.get("computer") or T(u"(nascosto)"),
+                         j.get("utente") or u"", T(j.get("documento") or u"(senza nome)") if (j.get("documento") or u"(senza nome)") == u"(senza nome)" else j.get("documento"), NOMI.get(j.get("coda"), j.get("coda") or u""),
+                         T(u"direttamente alla stampante" if j.get("via") == "diretta" else u"questo Mac"),
+                         T(j.get("stato") or u""), text_type(j.get("pagine") or u"")]
                 righe.append(u";".join(u'"%s"' % text_type(c).replace(u'"', u'""') for c in campi))
             self._invia(200, u"﻿" + u"\r\n".join(righe), "text/csv; charset=utf-8",
                         {"Content-Disposition": 'attachment; filename="stampe-altri-computer.csv"'})

@@ -20,6 +20,8 @@ import subprocess
 import re
 
 import objc
+import lingue
+T = lingue.t
 from Foundation import NSObject, NSURL, NSURLRequest, NSMakeRect, NSTimer
 from AppKit import (NSApplication, NSWindow, NSStatusBar, NSMenu, NSMenuItem,
                     NSImage, NSWorkspace, NSScreen, NSColor, NSCursor, NSSound, NSView)
@@ -376,7 +378,7 @@ class Controllore(NSObject):
         a = NSAlert.alloc().init()
         a.setMessageText_(messaggio)
         a.addButtonWithTitle_(u"OK")
-        a.addButtonWithTitle_(u"Annulla")
+        a.addButtonWithTitle_(T(u"Annulla"))
         return a.runModal() == 1000
 
     # --- icona nella barra dei menu
@@ -389,22 +391,22 @@ class Controllore(NSObject):
             img.setTemplate_(True)
             voce.setImage_(img)
         else:
-            voce.setTitle_(u"Stampanti")
+            voce.setTitle_(T(u"Stampanti"))
         voce.setHighlightMode_(True)
         voce.setToolTip_(u"Monitor Stampanti")
 
         menu = NSMenu.alloc().init()
         menu.setAutoenablesItems_(False)
-        self.voceStato = aggiungi(self, menu, u"Nessuna stampa in corso", None, u"")
+        self.voceStato = aggiungi(self, menu, T(u"Nessuna stampa in corso"), None, u"")
         self.voceStato.setEnabled_(False)
         menu.addItem_(NSMenuItem.separatorItem())
-        aggiungi(self, menu, u"Apri Monitor Stampanti", "mostra:", u"")
-        aggiungi(self, menu, u"Apri nel browser", "apriBrowser:", u"")
+        aggiungi(self, menu, T(u"Apri Monitor Stampanti"), "mostra:", u"")
+        aggiungi(self, menu, T(u"Apri nel browser"), "apriBrowser:", u"")
         menu.addItem_(NSMenuItem.separatorItem())
-        self.voceAvvio = aggiungi(self, menu, u"Apri all'accensione del Mac", "cambiaAvvio:", u"")
+        self.voceAvvio = aggiungi(self, menu, T(u"Apri all'accensione del Mac"), "cambiaAvvio:", u"")
         self.voceAvvio.setState_(1 if avvio_automatico_attivo() else 0)
         menu.addItem_(NSMenuItem.separatorItem())
-        aggiungi(self, menu, u"Esci da Monitor Stampanti", "esci:", u"q")
+        aggiungi(self, menu, T(u"Esci da Monitor Stampanti"), "esci:", u"q")
         voce.setMenu_(menu)
         self.voceBarra = voce
 
@@ -420,13 +422,13 @@ class Controllore(NSObject):
             titolo += u" !"
         self.voceBarra.setTitle_(titolo)
         if n == 0:
-            testo = u"Nessuna stampa in corso"
+            testo = T(u"Nessuna stampa in corso")
         elif n == 1:
-            testo = u"1 stampa in corso"
+            testo = T(u"1 stampa in corso")
         else:
-            testo = u"%d stampe in corso" % n
+            testo = T(u"%d stampe in corso") % n
         if problema:
-            testo += u" · una stampante ha un problema"
+            testo += u" · " + T(u"una stampante ha un problema")
         self.voceStato.setTitle_(testo)
 
     def apriBrowser_(self, mittente):
@@ -458,24 +460,24 @@ class Controllore(NSObject):
         app_voce = NSMenuItem.alloc().init()
         principale.addItem_(app_voce)
         app_menu = NSMenu.alloc().initWithTitle_(u"Monitor Stampanti")
-        aggiungi(self, app_menu, u"Esci da Monitor Stampanti", "esci:", u"q")
+        aggiungi(self, app_menu, T(u"Esci da Monitor Stampanti"), "esci:", u"q")
         app_voce.setSubmenu_(app_menu)
 
         mod_voce = NSMenuItem.alloc().init()
         principale.addItem_(mod_voce)
-        mod_menu = NSMenu.alloc().initWithTitle_(u"Composizione")
-        for titolo, azione, tasto in ((u"Copia", "copy:", u"c"), (u"Seleziona tutto", "selectAll:", u"a")):
+        mod_menu = NSMenu.alloc().initWithTitle_(T(u"Composizione"))
+        for titolo, azione, tasto in ((T(u"Copia"), "copy:", u"c"), (T(u"Seleziona tutto"), "selectAll:", u"a")):
             mod_menu.addItem_(NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(titolo, azione, tasto))
         mod_voce.setSubmenu_(mod_menu)
 
         fin_voce = NSMenuItem.alloc().init()
         principale.addItem_(fin_voce)
-        fin_menu = NSMenu.alloc().initWithTitle_(u"Finestra")
+        fin_menu = NSMenu.alloc().initWithTitle_(T(u"Finestra"))
         fin_menu.addItem_(NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
-            u"Chiudi finestra", "performClose:", u"w"))
+            T(u"Chiudi finestra"), "performClose:", u"w"))
         fin_menu.addItem_(NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
-            u"Riduci", "performMiniaturize:", u"m"))
-        voce = aggiungi(self, fin_menu, u"Tutto schermo (chiosco)", "tuttoSchermo:", u"f")
+            T(u"Riduci"), "performMiniaturize:", u"m"))
+        voce = aggiungi(self, fin_menu, T(u"Tutto schermo (chiosco)"), "tuttoSchermo:", u"f")
         voce.setKeyEquivalentModifierMask_((1 << 18) | (1 << 20))   # ctrl + cmd
         fin_voce.setSubmenu_(fin_menu)
         NSApplication.sharedApplication().setMainMenu_(principale)

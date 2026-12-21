@@ -1,9 +1,22 @@
-MONITOR STAMPANTI 4.7.0 - per macOS 10.13, 10.14 e 10.15
+MONITOR STAMPANTI 4.8.0 - per macOS 10.13, 10.14 e 10.15
+(English: ReadMe.txt · Español: Leeme.txt)
 © 2026 Francesco Bondi · Ricordi Appesi, Faenza (RA)
 https://ricordiappesi.com · https://francescobondi.net · Instagram @ricordiappesi_
 Codice e versioni: https://github.com/francescobondii/monitor-stampanti
 Software libero con licenza MIT (file LICENSE): puoi usarlo, modificarlo e
 condividerlo, anche per lavoro, purché resti la citazione dell'autore.
+
+Novità della 4.8: tre lingue
+- Il programma è in italiano, inglese e spagnolo. Di partenza usa la lingua
+  di macOS (Preferenze di Sistema > Lingua e zona); se non è una delle tre
+  usa l'inglese.
+- La lingua si cambia in Impostazioni, alla voce Lingua. La pagina si
+  ricarica subito; il menu dell'icona nella barra dei menu cambia al
+  prossimo avvio. Anche il CSV del registro e la pagina "Questo computer non
+  è autorizzato" escono nella lingua scelta.
+- Le traduzioni sono in lingue.json, dentro l'app.
+- Corretto: in Impostazioni, Aggiornamenti, il pulsante "Controlla ora"
+  veniva sostituito ogni secondo dalla scritta "agg. –".
 
 Novità della 4.7
 - Nuova icona e nuovo logo.

@@ -1,0 +1,145 @@
+MONITOR STAMPANTI 4.8.0 - para macOS 10.13, 10.14 y 10.15
+© 2026 Francesco Bondi · Ricordi Appesi, Faenza (RA), Italia
+https://ricordiappesi.com · https://francescobondi.net · Instagram @ricordiappesi_
+Código y versiones: https://github.com/francescobondii/monitor-stampanti
+Software libre con licencia MIT (archivo LICENSE): puedes usarlo,
+modificarlo y compartirlo, también para trabajar, siempre que se cite al
+autor.
+(Italiano: Leggimi.txt · English: ReadMe.txt)
+
+Monitor Stampanti ("monitor de impresoras") muestra en una sola pantalla
+todas las impresoras añadidas a este Mac: tinta, tóner, bandejas de papel,
+impresiones en curso (también las que llegan de otros ordenadores) y la
+red. Está pensado para un Mac que hace de servidor de impresión para los
+demás ordenadores de una oficina o un estudio.
+
+Idioma
+El programa está en italiano, inglés y español. De entrada usa el idioma de
+macOS (Preferencias del Sistema > Idioma y región); si no es ninguno de los
+tres, usa el inglés. Se cambia en Ajustes > Idioma. La página se recarga al
+momento; el menú del icono de la barra de menús cambia en el siguiente
+arranque. El CSV del registro también sale en el idioma elegido.
+
+Instalación
+1. Cierra la versión anterior si está abierta (icono de la barra de menús,
+   "Salir de Monitor Stampanti"). Si sigue abierta, la nueva la cierra sola.
+2. Haz doble clic en el zip y arrastra "Monitor Stampanti" a Aplicaciones,
+   sustituyendo la antigua.
+3. La primera vez haz clic derecho (o ctrl-clic) en la app, elige Abrir y
+   confirma. Hace falta porque la app no está firmada por Apple.
+
+La pantalla
+- Arriba, la barra de estado: última actualización, impresoras accesibles,
+  impresiones en curso y en cola, impresiones y páginas de hoy, errores y
+  red. Al hacer clic en "Red" se abre la supervisión de la red.
+- Una tarjeta por impresora, con estado, impresión en curso, cartuchos,
+  otros suministros, bandejas y una línea técnica (protocolo, dirección,
+  tiempo de respuesta con una raya por minuto de los últimos 20 minutos,
+  páginas totales, última actualización). Las tarjetas van por nombre y no
+  se mueven; la de la impresora que está trabajando tiene el borde verde
+  parpadeando. Si una impresora da error parpadea un triángulo rojo.
+- A la derecha, la columna "Imprimiendo", que se actualiza cada pocos
+  segundos.
+- Abajo, la barra de eventos: haz clic para ver todo el historial.
+- Todo se adapta a la pantalla sin desplazarse.
+
+La cola de impresión
+Haz clic en la impresión en curso (en la tarjeta o en la columna
+"Imprimiendo"): se abre la ventana de la cola de macOS de esa impresora y,
+en el programa, la ficha de la impresora en la pestaña Cola, con todos los
+trabajos en espera y en impresión.
+
+La ficha de una impresora
+Haz clic en una tarjeta: se abre la ficha con niveles, suministros, datos
+de la impresora, cifras de los últimos días, gráfico de páginas y las
+pestañas Cola, Impresiones, Eventos, Dentro de la impresora, Red (tiempo de
+respuesta, respuestas perdidas, últimas 24 horas, direcciones y eventos de
+red) y Características. Se cierra con la X, con "Todas las impresoras" o
+con la tecla Esc.
+
+La red
+El panel Red se abre desde "Red" arriba y se desplaza hacia abajo:
+- Resumen: este Mac, internet, router, ordenadores e impresoras que
+  responden.
+- Este Mac: Wi-Fi y señal, dirección, router, internet, nombres (DNS),
+  compartir, y la lista de impresoras conectadas (USB, red, Bonjour).
+- Ordenadores: para cada uno, las impresoras que usa a través de este Mac y
+  cuántas impresiones ha enviado a cada una en los últimos 30 días.
+- Impresoras en red: cuánto tarda cada una en responder.
+- Eventos de red.
+Cada raya es un minuto: verde responde, marrón es lenta, rojo no responde,
+gris todavía sin medir.
+
+Cuando empieza una impresión (Ajustes)
+- Encender la pantalla: macOS lo trata como un movimiento del ratón, así
+  que el monitor se enciende aunque estuviera apagado.
+- Cerrar el salvapantallas de macOS. Si el Mac pide la contraseña aparece
+  la pantalla de inicio de sesión: el desbloqueo queda en tus manos.
+- No dejar que el Mac entre en reposo: la pantalla puede apagarse, el Mac
+  sigue encendido y recibe las impresiones.
+- Probar ahora: apaga la pantalla y la vuelve a encender a los 10 segundos,
+  para ver enseguida si funciona en tu Mac.
+
+Fuentes (Ajustes, Aspecto)
+Elige la fuente de los textos (Figtree, Sistema, Helvetica Neue, Avenir
+Next, Gill Sans, Verdana, Georgia) y la de los números (Fira Code, Menlo,
+Courier New o la misma que los textos). Debajo hay una vista previa.
+
+Actualizaciones (Ajustes, Actualizaciones)
+Cada 6 horas el programa mira en GitHub si hay una versión nueva. Puedes
+comprobarlo al momento e instalarla con un clic. Con "Instalar
+automáticamente" activado, la versión nueva se instala de noche (de 21 a 6)
+cuando nadie está imprimiendo. Cada versión está firmada por Francesco
+Bondi: si un solo archivo no coincide con la firma, la actualización no
+empieza. La versión anterior queda en Application Support/Monitor Stampanti
+con el nombre versione-precedente.app.
+
+Acceso desde la red (Ajustes, Acceso desde la red)
+Activa "Abrir el monitor a los ordenadores autorizados" y añade la
+dirección IP de cada ordenador (con un nombre, si quieres). En esos
+ordenadores el monitor se abre en el navegador en la dirección que aparece
+ahí (puerto 47632), solo lectura: sin ajustes ni botones que actúen sobre
+el Mac. Las demás direcciones ven la página "Este ordenador no está
+autorizado". Conviene dar a cada ordenador una IP fija desde el router. La
+primera vez macOS puede preguntar si aceptar conexiones entrantes: responde
+Permitir.
+
+Las impresiones de otros Mac
+macOS suele ocultar el documento, el usuario y el ordenador de las
+impresiones que llegan de otros Mac. En Registro de impresiones está el
+botón "Mostrar nombres y ordenadores": pide la contraseña de administrador,
+guarda una copia de la configuración de impresión (cupsd.conf) y la
+modifica. "Volver a ocultarlos" la deja como estaba.
+
+Teclado
+Tab pasa de un control a otro, Intro o Espacio abren el seleccionado, las
+flechas se mueven entre las impresoras, del 1 al 9 abren la impresora en
+esa posición, R red, S registro de impresiones, E eventos, I ajustes,
+P Impresoras y escáneres de macOS, Esc cierra el panel abierto, ctrl-cmd-F
+sale o vuelve a pantalla completa.
+
+Dónde están los datos
+En Librería/Application Support/Monitor Stampanti dentro de tu carpeta de
+inicio: storico.json (impresiones de los últimos 180 días), eventi.json
+(eventos de los últimos 90 días), impostazioni.json (ajustes), accessi.json (ordenadores autorizados
+desde la red). El registro
+solo se llena mientras el programa está abierto: activa "Abrir al iniciar
+el Mac" desde el icono de la barra de menús.
+
+Notas
+- Usa el Python que ya trae macOS 10.13-10.15, no hay que instalar nada. Si
+  la ventana no se puede abrir, el monitor se abre en el navegador en
+  http://127.0.0.1:47631.
+- Los datos internos (pantalla, contadores, puertas, avisos, número de
+  serie) dependen de lo que comunica cada impresora. Donde faltan pone "no
+  comunicado".
+- Las fuentes Figtree y Fira Code (SIL Open Font License) están incluidas
+  con sus licencias en la carpeta font de la app: no se carga nada de
+  internet.
+- La supervisión de la red solo usa comandos que ya están en macOS (ping,
+  airport, route, dns-sd). Ningún dato sale de tu red, aparte de dos
+  pequeñas comprobaciones de conexión hacia 1.1.1.1 y 8.8.8.8 para saber si
+  internet funciona, y la comprobación de actualizaciones en GitHub
+  (api.github.com y github.com) cada 6 horas.
+- Si algo falla, el registro de errores está en
+  Librería/Logs/Monitor Stampanti.log dentro de tu carpeta de inicio.

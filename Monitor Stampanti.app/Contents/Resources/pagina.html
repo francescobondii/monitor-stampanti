@@ -720,6 +720,8 @@ body.remoto #bEsci,body.remoto #bImp,body.remoto #bPref,body.remoto #bPieno,body
   <div class="opz"><label for="oFreq">Aggiorna le stampe in corso ogni</label><select id="oFreq"><option value="2">2 secondi (più pesante)</option><option value="3">3 secondi</option><option value="5">5 secondi</option><option value="10">10 secondi</option></select></div>
   <div class="opz"><label for="oForn">Rileggi le forniture ogni</label><select id="oForn"><option value="60">1 minuto</option><option value="120">2 minuti</option><option value="300">5 minuti</option><option value="900">15 minuti</option></select></div>
   <div class="opz"><label for="oSuono">Suono quando una stampante va in errore</label><input type="checkbox" class="int" id="oSuono"></div>
+  <h3 class="sotto">Lingua</h3>
+  <div class="opz"><label for="oLingua">Lingua del programma</label><select id="oLingua"><option value="auto">Automatica (come macOS)</option><option value="it">Italiano</option><option value="en">English</option><option value="es">Español</option></select></div>
   <h3 class="sotto">Tastiera</h3>
   <dl class="tasti">
     <dt><kbd>Tab</kbd></dt><dd>passa da un comando al successivo</dd>
@@ -768,7 +770,7 @@ function hh(t){ if(!t) return ""; var d=new Date(t*1000); return due(d.getHours(
 function hhs(t){ if(!t) return ""; var d=new Date(t*1000); return hh(t)+":"+due(d.getSeconds()); }
 function giorno(t){ if(!t) return ""; var d=new Date(t*1000), o=new Date(); if(d.toDateString()===o.toDateString()) return hh(t); return d.getDate()+"/"+(d.getMonth()+1)+" "+hh(t); }
 function fra(t){ if(!t) return "–"; var s=Math.max(0,Math.round(Date.now()/1000-t)); return s<60?s+" s fa":(s<3600?Math.round(s/60)+" min fa":giorno(t)); }
-function num(n){ return (n==null||n==="")?"":Number(n).toLocaleString("it-IT"); }
+function num(n){ return (n==null||n==="")?"":Number(n).toLocaleString(LOCALE); }
 function get(url, cb){ var x=new XMLHttpRequest(); x.open("GET",url,true);
   x.onload=function(){ cb&&cb(x.status===200?x.responseText:null); }; x.onerror=function(){ cb&&cb(null); }; x.send(); }
 function getJSON(url, cb){ get(url,function(t){ var d=null; try{ d=JSON.parse(t); }catch(e){} cb(d); }); }
@@ -790,6 +792,125 @@ var ICON_ALL='<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor
 ["logChiudi","dChiudi","chiudiReg","impChiudi","chiudiRete"].forEach(function(id){ $(id).innerHTML=ico(I_X,16); });
 
 var D=null, IMP={soglia:15}, inFinestra=false;
+
+/* ---------- lingua: italiano, inglese, spagnolo ----------
+   I testi della pagina e quelli che arrivano dal motore sono in italiano.
+   Se la lingua scelta e' un'altra, ogni testo che compare nella pagina passa
+   da traduci(), che usa lingue.json: testi interi, modelli con numeri e,
+   dentro le frasi composte, i pezzi di piu' parole. */
+var LINGUA="it", LOCALE="it-IT", TR=null;
+var LOCALI={it:"it-IT", en:"en-GB", es:"es-ES"};
+var TR_CACHE={}, TR_NCACHE=0;
+function rxEsc(s){ return s.replace(/[.*+?^${}()|[\]\\\/]/g,"\\$&"); }
+function preparaTR(diz){
+  var esatte={}, modelli=[], pezzi=[], k;
+  for(k in diz){ if(!diz.hasOwnProperty(k)) continue;
+    if(/%[sd]/.test(k)){
+      var tipi=[], src="^"+k.split(/(%[sd]|%%)/).map(function(p){
+        if(p==="%s"){ tipi.push("s"); return "(.+)"; }
+        if(p==="%d"){ tipi.push("d"); return "(-?\\d+)"; }
+        if(p==="%%") return "%";
+        return rxEsc(p); }).join("")+"$";
+      modelli.push({rx:new RegExp(src), tipi:tipi, out:diz[k], peso:k.replace(/%[sd]/g,"").length});
+    } else {
+      esatte[k]=diz[k];
+      if(k.indexOf(" ")>0 && k.length>5) pezzi.push(k);
+    }
+  }
+  modelli.sort(function(a,b){ return b.peso-a.peso; });
+  pezzi.sort(function(a,b){ return b.length-a.length; });
+  return {esatte:esatte, modelli:modelli, pezzi:pezzi, diz:diz,
+          rxPezzi:pezzi.length?new RegExp(pezzi.map(rxEsc).join("|"),"g"):null};
+}
+var LETTERA=/[A-Za-z\u00C0-\u024F]/;
+function trPezzi(t){
+  if(!TR.rxPezzi) return t;
+  return t.replace(TR.rxPezzi, function(m, pos, tutto){
+    var a=pos>0?tutto.charAt(pos-1):"", b=tutto.charAt(pos+m.length);
+    if((a&&LETTERA.test(a))||(b&&LETTERA.test(b))) return m;
+    return TR.esatte[m];
+  });
+}
+function trUno(t){
+  if(TR.esatte.hasOwnProperty(t)) return TR.esatte[t];
+  for(var i=0;i<TR.modelli.length;i++){
+    var M=TR.modelli[i], m=M.rx.exec(t);
+    if(!m) continue;
+    var g=0;
+    return M.out.replace(/%[sd]|%%/g, function(x){
+      if(x==="%%") return "%";
+      g++; var v=m[g]; return M.tipi[g-1]==="s"?trUno(v):v; });
+  }
+  if(t.indexOf(" · ")>0) return t.split(" · ").map(trUno).join(" · ");
+  if(t.indexOf(", ")>0 && t.length<120){
+    var parti=t.split(", "), cambiate=parti.map(trUno);
+    if(cambiate.join("")!==parti.join("")) return cambiate.join(", ");
+  }
+  return trPezzi(t);
+}
+function traduci(s){
+  if(!TR || s==null) return s;
+  var t=String(s), m=/^(\s*)([\s\S]*?)(\s*)$/.exec(t);
+  if(!m[2] || !LETTERA.test(m[2])) return t;
+  if(TR_CACHE.hasOwnProperty(t)) return TR_CACHE[t];
+  var r=m[1]+trUno(m[2])+m[3];
+  if(TR_NCACHE>4000){ TR_CACHE={}; TR_NCACHE=0; }
+  TR_CACHE[t]=r; TR_NCACHE++;
+  return r;
+}
+window.traduci=traduci;
+var ATTR_TR=["title","aria-label","placeholder"];
+function trElemento(el){
+  for(var i=0;i<ATTR_TR.length;i++){
+    var v=el.getAttribute(ATTR_TR[i]);
+    if(v){ var n=traduci(v); if(n!==v) el.setAttribute(ATTR_TR[i], n); }
+  }
+}
+function trAlbero(radice){
+  if(!TR || !radice) return;
+  if(radice.nodeType===3){ var v=radice.nodeValue, n=traduci(v); if(n!==v) radice.nodeValue=n; return; }
+  if(radice.nodeType!==1) return;
+  var tag=radice.nodeName;
+  if(tag==="SCRIPT"||tag==="STYLE") return;
+  trElemento(radice);
+  var w=document.createTreeWalker(radice, NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT, null, false), x;
+  while((x=w.nextNode())){
+    if(x.nodeType===3){
+      var p=x.parentNode&&x.parentNode.nodeName;
+      if(p==="SCRIPT"||p==="STYLE") continue;
+      var a=x.nodeValue, b=traduci(a); if(b!==a) x.nodeValue=b;
+    } else trElemento(x);
+  }
+}
+var OSSERVA=null;
+function avviaOsservatore(){
+  if(OSSERVA||!window.MutationObserver) return;
+  OSSERVA=new MutationObserver(function(lista){
+    OSSERVA.disconnect();
+    for(var i=0;i<lista.length;i++){
+      var r=lista[i];
+      if(r.type==="childList"){ for(var j=0;j<r.addedNodes.length;j++) trAlbero(r.addedNodes[j]); }
+      else if(r.type==="characterData") trAlbero(r.target);
+      else if(r.type==="attributes" && r.target.nodeType===1) trElemento(r.target);
+    }
+    OSSERVA.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:ATTR_TR});
+  });
+  OSSERVA.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:ATTR_TR});
+}
+function cambiaLingua(l){
+  if(l===LINGUA) return;
+  if(LINGUA!=="it"){ location.reload(); return; }   /* da una lingua all'altra: si riparte dal testo originale */
+  LINGUA=l; LOCALE=LOCALI[l]||"en-GB";
+  document.documentElement.setAttribute("lang", l);
+  if(typeof orologio==="function"){ OROLOGIO.data=""; }
+  if(l==="it") return;
+  getJSON("/api/lingue", function(tutte){
+    if(!tutte||!tutte[l]) return;
+    TR=preparaTR(tutte[l]); TR_CACHE={}; TR_NCACHE=0;
+    trAlbero(document.body);
+    avviaOsservatore();
+  });
+}
 
 /* ---------- utilita' sulle stampanti ---------- */
 var SIGLE=[["light light black","LLK"],["light black","LK"],["photo black","PK"],["matte black","MK"],["light cyan","LC"],["light magenta","LM"],
@@ -1033,7 +1154,7 @@ function disegnaColonna(){
       if(v.j.ppm) t+=" · "+String(v.j.ppm).replace(".",",")+" pag/min";
       if(v.j.eta!=null) t+=" · fine tra "+(v.j.eta<1?"<1":Math.ceil(v.j.eta))+" min"; }
     var pg=n.querySelector(".pg");
-    if(pg.textContent!==t){ pg.textContent=t; pg.classList.remove("salta"); void pg.offsetWidth; pg.classList.add("salta"); }
+    if(pg._v!==t){ pg._v=t; pg.textContent=t; pg.classList.remove("salta"); void pg.offsetWidth; pg.classList.add("salta"); }
     if(lista.children[i]!==n) lista.insertBefore(n, lista.children[i]||null);
   });
   Object.keys(NODI).forEach(function(k){
@@ -1212,7 +1333,7 @@ function disegnaPallini(d){
     if(box.children[i]!==p) box.insertBefore(p, box.children[i]||null);
     if(p.className!==f[0]) p.className=f[0];
     var tit=s.nome+": "+f[1];
-    if(p.title!==tit){ p.title=tit; p.setAttribute("aria-label", tit); }
+    if(p._tit!==tit){ p._tit=tit; p.title=tit; p.setAttribute("aria-label", tit); }
     visti[s.coda]=1;
   });
   Array.prototype.slice.call(box.children).forEach(function(p){ if(!visti[p.getAttribute("data-coda")]) box.removeChild(p); });
@@ -1389,6 +1510,7 @@ function kv(r){ return r.map(function(x){ return '<dt>'+esc(x[0])+'</dt><dd>'+es
 var giaEsci=false;
 function disegna(d){
   D=d; IMP=d.imp||IMP; inFinestra=!!d.finestra; applicaFont();
+  if(d.lingua) cambiaLingua(d.lingua);
   REMOTO=!!d.remoto; document.body.classList.toggle("remoto",REMOTO);
   if(d.agg){ AGG=d.agg; if($("imp").classList.contains("aperto")&&!d.agg.fase) disegnaAgg(); }
   if(!giaEsci){ $("bEsci").style.display=inFinestra?"none":""; giaEsci=true; }
@@ -1484,7 +1606,7 @@ function leggi(){
   if($("rete").classList.contains("aperto")) leggiRete();
 }
 setInterval(function(){ if($("rete").classList.contains("aperto")&&RT) $("reteSotto").textContent=$("reteSotto").textContent.replace(/agg\. .*$/,"agg. "+fra(RT.aggiornato)); }, 1000);
-setInterval(function(){ if(!VISIBILE) return; var el=document.querySelectorAll("[data-agg]"); for(var i=0;i<el.length;i++){ var t=+el[i].getAttribute("data-agg"); el[i].textContent="agg. "+fra(t); } }, 1000);
+setInterval(function(){ if(!VISIBILE) return; var el=document.querySelectorAll("span[data-agg]"); for(var i=0;i<el.length;i++){ var t=+el[i].getAttribute("data-agg"); el[i].textContent="agg. "+fra(t); } }, 1000);
 
 /* ---------- accesso dalla rete, aggiornamenti ---------- */
 var REMOTO=false, ACC=null, AGG=null;
@@ -1559,7 +1681,7 @@ function provaFont(){
 function aggiornaImp(){
   if($("imp").classList.contains("aperto")) return;
   $("oSveglia").checked=!!IMP.sveglia;
-  $("oSsMac").checked=IMP.ss_mac!==false; $("oSveglio").checked=IMP.sveglio!==false; $("oRete").value=String(IMP.rete||60); $("oLivelli").value=IMP.livelli||"auto";
+  $("oSsMac").checked=IMP.ss_mac!==false; $("oSveglio").checked=IMP.sveglio!==false; $("oRete").value=String(IMP.rete||60); $("oLivelli").value=IMP.livelli||"auto"; $("oLingua").value=IMP.lingua||"auto";
   $("oAggAuto").checked=IMP.agg_auto!==false;
   $("oFont").value=IMP.font||"figtree"; $("oFontNum").value=IMP.font_num||"fira"; provaFont();
   $("oFreq").value=String(IMP.freq); $("oForn").value=String(IMP.forn); $("oSuono").checked=!!IMP.suono; $("oSoglia").value=String(IMP.soglia);
@@ -1567,12 +1689,13 @@ function aggiornaImp(){
 function salvaImp(){
   var q="salva=0&sveglia="+($("oSveglia").checked?1:0)+
         "&freq="+$("oFreq").value+"&forn="+$("oForn").value+"&suono="+($("oSuono").checked?1:0)+"&soglia="+$("oSoglia").value+
-        "&ss_mac="+($("oSsMac").checked?1:0)+"&sveglio="+($("oSveglio").checked?1:0)+"&rete="+$("oRete").value+"&livelli="+$("oLivelli").value+"&font="+$("oFont").value+"&font_num="+$("oFontNum").value+"&agg_auto="+($("oAggAuto").checked?1:0);
+        "&ss_mac="+($("oSsMac").checked?1:0)+"&sveglio="+($("oSveglio").checked?1:0)+"&rete="+$("oRete").value+"&livelli="+$("oLivelli").value+"&font="+$("oFont").value+"&font_num="+$("oFontNum").value+"&agg_auto="+($("oAggAuto").checked?1:0)+"&lingua="+$("oLingua").value;
   IMP.font=$("oFont").value; IMP.font_num=$("oFontNum").value; applicaFont(); provaFont();
   if(IMP.livelli!==$("oLivelli").value){ IMP.livelli=$("oLivelli").value; adatta(); }
-  getJSON("/api/impostazioni?"+q, function(i){ if(i){ IMP=i; } });
+  var lingua=$("oLingua").value, prima=IMP.lingua||"auto";
+  getJSON("/api/impostazioni?"+q, function(i){ if(i){ IMP=i; } if(lingua!==prima) location.reload(); });
 }
-["oSveglia","oFreq","oForn","oSuono","oSoglia","oSsMac","oSveglio","oRete","oLivelli","oFont","oFontNum","oAggAuto"].forEach(function(id){ $(id).onchange=salvaImp; });
+["oSveglia","oFreq","oForn","oSuono","oSoglia","oSsMac","oSveglio","oRete","oLivelli","oFont","oFontNum","oAggAuto","oLingua"].forEach(function(id){ $(id).onchange=salvaImp; });
 
 $("bProva").onclick=function(){
   var b=this; b.disabled=true; $("provaTesto").textContent="Lo schermo si spegne fra un secondo e si riaccende dopo 10";
@@ -1638,12 +1761,14 @@ $("logChiudi").onclick=function(e){ e.stopPropagation(); $("log").classList.remo
 $("bEsci").onclick=function(){ get("/api/esci"); document.body.innerHTML='<p style="padding:40px;color:#71717a">Monitor chiuso. Puoi chiudere questa finestra.</p>'; };
 
 /* ---------- orologio digitale nella testata ---------- */
-var GIORNI=["domenica","lunedì","martedì","mercoledì","giovedì","venerdì","sabato"],
-    MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
+var CALENDARIO={
+  it:[["domenica","lunedì","martedì","mercoledì","giovedì","venerdì","sabato"],["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"]],
+  en:[["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"],["January","February","March","April","May","June","July","August","September","October","November","December"]],
+  es:[["domingo","lunes","martes","miércoles","jueves","viernes","sábado"],["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"]]};
 function due(n){ return (n<10?"0":"")+n; }
 var OROLOGIO={hm:"", data:""};
 function orologio(){
-  var d=new Date(), hm=due(d.getHours())+":"+due(d.getMinutes()), dt=GIORNI[d.getDay()]+" "+d.getDate()+" "+MESI[d.getMonth()];
+  var d=new Date(), hm=due(d.getHours())+":"+due(d.getMinutes()), C=CALENDARIO[LINGUA]||CALENDARIO.it, dt=LINGUA==="en"?C[0][d.getDay()]+" "+d.getDate()+" "+C[1][d.getMonth()]:C[0][d.getDay()]+" "+d.getDate()+(LINGUA==="es"?" de ":" ")+C[1][d.getMonth()];
   $("oS").textContent=":"+due(d.getSeconds());
   if(hm!==OROLOGIO.hm){ OROLOGIO.hm=hm; $("oHM").textContent=hm; }
   if(dt!==OROLOGIO.data){ OROLOGIO.data=dt; $("oData").textContent=dt; }

@@ -1,46 +1,52 @@
-<p align="center"><img src="logo/logo-titolo.svg" alt="Monitor Stampanti di Francesco Bondi, Ricordi Appesi" width="560"></p>
+<p align="center"><img src="logo/logo-titolo.svg" alt="Monitor Stampanti by Francesco Bondi, Ricordi Appesi" width="560"></p>
 
-Monitor Stampanti è un'app per Mac che tiene d'occhio tutte le stampanti collegate a un Mac che fa da server di stampa per gli altri computer. Mostra su un solo schermo inchiostri, toner, vassoi della carta, stampe in corso e in coda, chi le ha mandate e lo stato della rete.
+Monitor Stampanti is a Mac app that keeps an eye on every printer connected to a Mac acting as print server for the other computers. On one screen it shows ink, toner, paper trays, jobs printing and queued, who sent them and the state of the network.
 
-L'ho scritta per lo studio [Ricordi Appesi](https://ricordiappesi.com) a Faenza, dove un vecchio Mac resta acceso tutto il giorno e passa le stampe alle stampanti dello studio.
+I wrote it for the [Ricordi Appesi](https://ricordiappesi.com) studio in Faenza, Italy, where an old Mac stays on all day and passes jobs to the studio printers.
 
-## Cosa fa
+The app is available in English, Italian and Spanish. It follows the macOS language and can be switched in Settings.
 
-- Livelli di inchiostro e toner, unità di recupero e ogni vassoio della carta, con il vassoio vuoto segnato in rosso senza dare errore a tutta la stampante
-- Stampe in corso e in coda, anche quelle mandate da altri computer o direttamente in Wi-Fi alla stampante
-- Registro delle stampe degli ultimi 180 giorni, esportabile in CSV
-- Pannello Rete con i computer che stampano, router, internet e storico dei tempi di risposta
-- Scheda di ogni stampante con contatori, display, sportelli, avvisi e tutte le caratteristiche dichiarate
-- Accesso dalla rete in sola lettura per i computer che autorizzi con il loro indirizzo IP
-- Avvio a tutto schermo, orologio, uso completo da tastiera, caratteri a scelta
-- Aggiornamenti automatici firmati: il Mac installa solo versioni pubblicate qui e firmate dall'autore
+## What it does
 
-Gira con il Python già presente in macOS 10.13, 10.14 e 10.15 e non installa niente. Parla con CUPS e con le stampanti via IPP e SNMP.
+- Ink and toner levels, maintenance boxes and every paper tray, with an empty tray marked in red without putting the whole printer in error
+- Jobs printing and queued, including those sent from other computers or straight to the printer over Wi-Fi
+- A log of the last 180 days of jobs, exportable to CSV
+- A Network panel with the computers that print, router, internet and response time history
+- A details page for each printer with counters, display, doors, alerts and every property it reports
+- Read-only network access for the computers you authorise by IP address
+- Full-screen start, clock, full keyboard control, choice of fonts
+- Signed automatic updates: the Mac only installs versions published here and signed by the author
 
-## Installazione
+It runs on the Python that ships with macOS 10.13, 10.14 and 10.15 and installs nothing. It talks to CUPS and to the printers over IPP and SNMP.
 
-1. Scarica l'ultima versione dalla pagina [Releases](https://github.com/francescobondii/monitor-stampanti/releases) (il file zip del codice contiene l'app).
-2. Trascina `Monitor Stampanti.app` in Applicazioni.
-3. La prima volta fai clic con il tasto destro sull'app, scegli Apri e conferma.
+## Install
 
-Da lì in poi l'app si aggiorna da sola. Le istruzioni complete sono in [Leggimi.txt](Leggimi.txt).
+1. Download the latest version from the [Releases](https://github.com/francescobondii/monitor-stampanti/releases) page (the source zip contains the app).
+2. Drag `Monitor Stampanti.app` to Applications.
+3. The first time, right-click the app, choose Open and confirm.
 
-## Come funzionano gli aggiornamenti
+From then on the app updates itself. Full instructions are in [ReadMe.txt](ReadMe.txt) (English), [Leggimi.txt](Leggimi.txt) (Italian, with the version history) and [Leeme.txt](Leeme.txt) (Spanish).
 
-Ogni versione contiene `manifesto.json`, con l'impronta SHA-256 di ogni file dell'app, e `manifesto.firma`, la firma Ed25519 dell'autore. L'app scarica la versione, controlla firma e impronte e solo dopo sostituisce sé stessa. Se un file non corrisponde, l'aggiornamento non parte. La versione precedente resta in `~/Library/Application Support/Monitor Stampanti/versione-precedente.app`.
+## How updates work
 
-## Sostieni il progetto
+Each version contains `manifesto.json`, with the SHA-256 fingerprint of every file in the app, and `manifesto.firma`, the author's Ed25519 signature. The app downloads the version, checks the signature and the fingerprints, and only then replaces itself. If a file does not match, the update does not start. The previous version stays in `~/Library/Application Support/Monitor Stampanti/versione-precedente.app`.
 
-Monitor Stampanti è gratuito e tutte le funzioni sono libere. Se ti è utile puoi sostenerlo su [GitHub Sponsors](https://github.com/sponsors/francescobondii).
+## Languages
 
-## Licenza
+The interface text is written in Italian in the code. `lingue.json`, inside the app, maps every Italian string to its English and Spanish version; entries with `%s` or `%d` are patterns where the values stay as they are. To fix a translation, edit that file.
 
-Copyright © 2026 Francesco Bondi · Ricordi Appesi, Faenza (RA).
+## Support the project
 
-Distribuito con [licenza MIT](LICENSE): puoi usarlo, modificarlo e ridistribuirlo, anche per lavoro, a patto di mantenere la nota di copyright e la licenza. Le versioni modificate devono usare un nome e un logo diversi. I caratteri Figtree e Fira Code sono inclusi con licenza SIL Open Font License 1.1.
+Monitor Stampanti is free and every feature is open. If it is useful to you, you can support it on [GitHub Sponsors](https://github.com/sponsors/francescobondii).
 
-## Autore
+## License
 
-Francesco Bondi, fotografo a Faenza dal 2009 e fondatore di Ricordi Appesi.
+Copyright © 2026 Francesco Bondi · Ricordi Appesi, Faenza (RA), Italy.
+
+Released under the [MIT license](LICENSE): you can use, change and redistribute it, also for work, as long as you keep the copyright notice and the license. Modified versions must use a different name and logo. The Figtree and Fira Code fonts are included under the SIL Open Font License 1.1.
+
+## Author
+
+Francesco Bondi, photographer in Faenza since 2009 and founder of Ricordi Appesi.
 
 [ricordiappesi.com](https://ricordiappesi.com) · [francescobondi.net](https://francescobondi.net) · [Instagram @ricordiappesi_](https://www.instagram.com/ricordiappesi_/)
